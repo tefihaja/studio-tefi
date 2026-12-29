@@ -20,3 +20,17 @@ Pour retrouver tes données sur tous tes appareils, active la synchro GitHub dan
 - Le site est maintenant découpé en `index.html` + `app.css` + `app.js` : **mets les trois fichiers** sur GitHub (plus `sw.js`).
 - `supabase-setup.sql` a changé (tâches, demandes, signature) : relance-le une fois dans Supabase → SQL Editor → Run. Tes données ne sont pas touchées.
 - `studiotefi-v6.0.html` est l'archive en un seul fichier, comme les anciennes versions.
+
+## Version 8.0
+
+- Mets sur GitHub : `index.html`, `app.css`, `app.js` et `sw.js`. Le dossier `fonts/` ne sert plus : le site utilise la police de l'appareil.
+- `supabase-setup.sql` n'a pas changé. Les événements sont rangés avec les rendez-vous et suivent le même droit d'accès.
+- La version précédente est gardée dans `versions/v7.0/`.
+- Ne mets pas en ligne le fichier `studio-tefi-sauvegarde-…json` : il contient tes vraies données.
+
+## Version 7.0
+
+- Mets sur GitHub : `index.html`, `app.css`, `app.js`, `sw.js` et le dossier `fonts/` (la police de l'interface et sa licence).
+- `supabase-setup.sql` n'a pas changé : rien à relancer si la version 6 fonctionne déjà.
+- Le rapport de l'assistante est rangé avec ses demandes. Elle peut l'envoyer si le droit « demandes » est actif dans Réglages.
+- La version précédente est gardée dans `versions/v6.2/`.
