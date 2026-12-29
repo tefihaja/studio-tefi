@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Studio Tefi · version 6.2 · 17 octobre 2026 -->
+<!-- Studio Tefi · version 7.0 · 29 décembre 2026 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -7,13 +7,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Studio Tefi">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316151E'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='700' font-size='19' fill='white' text-anchor='middle'%3ET%3C/text%3E%3Ccircle cx='25' cy='7' r='3' fill='%23E0533D'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2316151E'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='700' font-size='19' fill='white' text-anchor='middle'%3ET%3C/text%3E%3Ccircle cx='25' cy='7' r='3' fill='%23E0533D'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231D211E'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='700' font-size='19' fill='%23F5DF6B' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231D211E'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='700' font-size='19' fill='%23F5DF6B' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E">
 <title>Studio Tefi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=Courier+Prime:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="app.css?v=6.2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap">
+<link rel="stylesheet" href="fonts/instrument-sans.css">
+<link rel="stylesheet" href="app.css?v=7.0">
 
 
 <script>
@@ -24,27 +25,31 @@ window.STUDIO_SUPA={url:'https://yqtzbwgjilyemvbtgbzg.supabase.co',key:'sb_publi
 </head>
 <body>
 <div class="app">
-  <nav class="nav" id="nav" aria-label="Navigation">
-    <div class="brand"><div class="brand-mark">T</div><b>Studio Tefi</b><button class="nav-toggle" id="nav-toggle" data-act="nav-toggle" aria-label="Réduire le menu" title="Réduire le menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 10l-2 2 2 2"/></svg></button></div>
-    <button class="nav-btn nav-desk" data-nav="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Rechercher</button>
-    <button class="nav-btn" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Résumé</button>
-    <button class="nav-btn" data-nav="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendrier</button>
-    <button class="nav-btn" data-nav="contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Contenus<span class="count" id="cnt-contents"></span></button>
-    <button class="nav-btn nav-desk" data-nav="projets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/></svg>Projets<span class="count" id="cnt-prj"></span></button>
-    <button class="nav-btn" data-nav="projection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>Validation<span class="count" id="cnt-pj"></span></button>
-    <button class="nav-btn nav-desk" data-nav="ideas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Idées<span class="count" id="cnt-ideas"></span></button>
-    <button class="nav-btn nav-desk" data-nav="plans" id="nav-plans" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span class="nav-plans-l">Plans de travail</span><span class="count" id="cnt-plans"></span></button>
-    <button class="nav-btn" data-nav="business"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>Business<span class="count" id="cnt-biz"></span></button>
-    <button class="nav-btn nav-desk" data-nav="networks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>Réseaux<span class="count" id="cnt-acc"></span></button>
-    <button class="nav-btn nav-desk admin-only" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Réglages</button>
-    <button class="nav-btn nav-mob" data-nav="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>Plus</button>
-    <button class="nav-btn nav-new need-projEdit" data-act="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouveau contenu</button>
-    <button class="nav-btn nav-desk nav-role" data-act="switch-role" id="role-btn"></button>
+  <nav class="nav" id="nav" aria-label="Menu principal">
+    <div class="brand"><b>Studio Tefi</b><button class="nav-toggle" id="nav-toggle" data-act="nav-toggle" aria-label="Réduire le menu" title="Réduire le menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M9.5 4.5v15"/></svg></button></div>
+    <button class="nav-btn" data-nav="home" title="Résumé"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg><span class="nav-l">Résumé</span></button>
+    <button class="nav-btn" data-nav="calendar" title="Calendrier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="nav-l">Calendrier</span></button>
+    <button class="nav-btn" data-nav="contents" title="Contenus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h9"/></svg><span class="nav-l">Contenus</span><span class="count" id="cnt-contents"></span></button>
+    <button class="nav-btn" data-nav="business" title="Business"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12.5" rx="1.5"/><path d="M9 7.5V5h6v2.5M3.5 13h17"/></svg><span class="nav-l">Business</span><span class="count" id="cnt-biz"></span></button>
+    <button class="nav-btn nav-desk" data-nav="rapport" title="Rapport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5M9 13h7M9 16.5h5"/></svg><span class="nav-l">Rapport</span></button>
+    <button class="nav-btn nav-desk" data-nav="plans" id="nav-plans" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5l1.6 1.6L8.5 5M4 16.5l1.6 1.6L8.5 15M12 7h8M12 17h8"/></svg><span class="nav-l nav-plans-l">Mes tâches</span><span class="count" id="cnt-plans"></span></button>
+    <div class="nav-gap"></div>
+    <button class="nav-btn nav-desk nav-2" data-nav="networks" title="Réseaux et comptes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 20c0-3.3 2.700-5.5 6-5.5s6 2.2 6 5.5M16 5.5a3 3 0 0 1 0 6M17.5 14.800c2 .7 3.5 2.600 3.5 5.2"/></svg><span class="nav-l">Réseaux et comptes</span></button>
+    <button class="nav-btn nav-desk nav-2 admin-only" data-nav="settings" title="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="17" r="2.3"/></svg><span class="nav-l">Réglages</span></button>
+    <button class="nav-btn nav-mob" data-nav="more" title="Plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span class="nav-l">Plus</span></button>
+    <button class="nav-role nav-desk" data-act="switch-role" id="role-btn"></button>
     <div class="sync" id="sync"><i></i><span>Connexion…</span></div>
   </nav>
-  <main id="main"><div class="loading">Chargement de ton planning…</div></main>
+  <div class="page">
+    <header class="topbar">
+      <div class="gsearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg><input type="search" id="gq" placeholder="Rechercher partout" aria-label="Rechercher partout" aria-controls="gq-box" aria-expanded="false" autocomplete="off" spellcheck="false"><kbd id="gq-k" aria-hidden="true"></kbd><div class="gq-box" id="gq-box" aria-label="Résultats" hidden></div></div>
+      <button class="bell" id="bell" data-act="inbox-open" hidden aria-label="À traiter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="bell-n" id="bell-n"></span></button>
+      <div class="adder"><button class="btn primary add-btn" data-act="add-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="addmenu" aria-label="Ajouter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span></button><div class="addmenu" id="addmenu" role="menu" aria-label="Ajouter" hidden></div></div>
+    </header>
+    <main id="main"><div class="loading">Chargement de ton planning…</div></main>
+  </div>
 </div>
-<button class="fab need-projEdit" data-act="new" aria-label="Nouveau contenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<aside class="idock" id="idock" aria-label="Idée rapide" hidden></aside>
 <div class="peek pj-modal" id="projm" hidden><div class="peek-panel pj-panel" id="pj-panel" role="dialog" aria-modal="true" aria-label="Projection"></div></div>
 <div class="peek" id="msgm" hidden><div class="peek-panel" id="msg-panel" role="dialog" aria-modal="true" aria-label="Message de relance"></div></div>
 <div class="peek" id="formm" hidden><div class="peek-panel" id="form-panel" role="dialog" aria-modal="true" aria-label="Fiche"></div></div>
@@ -54,13 +59,12 @@ window.STUDIO_SUPA={url:'https://yqtzbwgjilyemvbtgbzg.supabase.co',key:'sb_publi
 <div class="peek" id="peek" hidden><div class="peek-panel" id="peek-panel" role="dialog" aria-modal="true" aria-label="Aperçu du contenu"></div></div>
 <div class="sheet" id="sheet" hidden><div class="sheet-panel" id="sheet-panel" role="dialog" aria-modal="true" aria-label="Éditer le contenu"></div></div>
 <div class="toast" id="toast" hidden></div>
-<button class="bell" id="bell" data-act="inbox-open" hidden aria-label="À traiter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="bell-n" id="bell-n"></span></button>
 <div class="peek" id="taskm" hidden><div class="peek-panel" id="task-panel" role="dialog" aria-modal="true" aria-label="Tâche"></div></div>
 <div class="peek" id="reqm" hidden><div class="peek-panel" id="req-panel" role="dialog" aria-modal="true" aria-label="Demande à Tefi"></div></div>
 <div class="peek" id="inboxm" hidden><div class="peek-panel" id="inbox-panel" role="dialog" aria-modal="true" aria-label="À traiter"></div></div>
 <input type="file" id="import-file" accept="application/json,.json" hidden>
 
-<script src="app.js?v=6.2"></script>
+<script src="app.js?v=7.0"></script>
 
 </body>
 </html>
