@@ -39,7 +39,7 @@ function touch(){DV++;}
 function memo(key,fn){const e=MEMO.get(key);if(e&&e.dv===DV)return e.v;const v=fn();if(MEMO.size>300)MEMO.clear();MEMO.set(key,{dv:DV,v});return v;}
 let renderHidden=false;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderHidden){renderHidden=false;scheduleRender();}});
-const APP_VERSION='8.0';
+const APP_VERSION='8.1';
 const VERSIONS=[
 {v:'8.0',date:'2026-12-29',items:['Nouveau style, inspiré des apps Apple, sur toutes les pages et pour les deux vues','Textes plus grands et mieux hiérarchisés : rien en dessous de 13 points','Résumé avec quatre compteurs à toucher','Contenus : la fiche s\'ouvre à droite de la liste sur ordinateur','Réglages rangés par rubriques','Événements : scène, présences et médias, séparés des rendez-vous','Calendrier : touche une date pour voir le résumé du jour et y ajouter ce que tu veux']},
 {v:'7.0',date:'2026-12-29',items:['Nouvelle interface pour les deux vues, avec un menu plus court','Recherche globale en haut de chaque page (Cmd ou Ctrl + K)','Contenus : ce qui est prévu sur chaque plateforme, en pins. Les étapes de production se réduisent et s\'agrandissent','Business regroupé en cinq rubriques, avec une vue d\'ensemble','Bouton + sur toutes les pages, et idée rapide dans un volet qui se réduit','Rapport de la semaine et du mois en PDF, avec le mot et la demande de l\'assistante']},
@@ -465,8 +465,8 @@ const cs=contents();const accs=accounts();
 const n={upcoming:homeList('upcoming').items.length,week:homeList('week').items.length,late:all.filter(isLate).length,
 prod:cs.filter(c=>['ecriture','production','tournage','montage','pret'].includes(c.status)).length,ideas:ideasToHandle().length};
 const sel=S.ui.homeSel||'upcoming';
-let h='<div class="wrap"><div class="head"><div><h1 class="cap">'+esc(fmtDay(t))+'</h1>'+'</div><button class="btn small ghost" data-act="home-edit" aria-pressed="'+!!S.ui.homeEdit+'">Personnaliser</button></div>';
-h+=tiles();if(S.ui.homeEdit)h+=homeEditPanel();
+let h='<div class="wrap"><div class="head"><div><h1 class="cap">'+esc(fmtDay(t))+'</h1>'+'</div><button class="btn small ghost" data-act="home-edit" aria-pressed="'+!!S.ui.homeEdit+'">Personnaliser</button></div>'+homeLead();
+if(!S.ui.homeEdit)h+=nextCard();if(S.ui.homeEdit)h+=homeEditPanel();
 const B={};
 B.today=()=>homeTop();
 B.networks=()=>{let h='';
@@ -487,7 +487,7 @@ h+='</div></section>';
 const L=homeList(sel);
 h+='<section class="panel" id="home-detail"><div class="panel-h"><h2 style="text-transform:'+(L.day?'capitalize':'none')+'">'+esc(L.title)+'</h2><div class="row-acts"><span class="mono muted">'+L.items.length+'</span>'+(L.day?'<button class="btn small" data-act="new" data-date="'+L.day+'">'+ICON.plus+'Planifier</button>':'')+'</div></div>';
 h+=L.items.length?'<div class="rows">'+L.items.slice(0,30).map(x=>L.kind==='ev'?evRow(x,{showDate:!L.day,showRel:sel==='upcoming'}):contentRow(x)).join('')+'</div>'+(L.items.length>30?'<p class="hint">30 premiers éléments affichés.</p>':'')
-:'<div class="empty"><b>Rien ici</b>'+esc(L.empty)+'</div>';
+:'<div class="empty"><b>Rien à afficher</b>'+esc(L.empty)+'</div>';
 h+='<p class="hint" style="margin:10px 0 0">Touche un élément pour voir le détail, changer la date, le marquer publié ou le supprimer.</p></section>';
 return h;};
 B.goals=()=>goalsPanel();
@@ -506,7 +506,7 @@ return'<div class="acc-row"><button class="acc-name row-main" style="flex-direct
 '<div class="kv"><b>'+up+'</b>à venir</div><div class="kv"><b>'+doneM+'</b>publiés ce mois</div></div>';}).join('')+'</div>'
 :'<div class="empty"><b>Aucun compte</b>Ajoute-les dans « Mes réseaux » ci-dessus.</div>';
 h+='</section></div>';return h;};
-B.inbox=()=>blkInbox();B.mytasks=()=>blkMyTasks();B.myreq=()=>blkMyReq();B.rdvmonth=()=>blkRdvMonth();B.projmonth=()=>blkProjMonth();B.figures=()=>blkFigures();B.week=()=>blkWeek();B.assistplan=()=>blkAssistPlan();B.projets=()=>blkProjets();B.away=()=>blkAway();
+B.rythme=()=>blkRythme();B.inbox=()=>blkInbox();B.mytasks=()=>blkMyTasks();B.myreq=()=>blkMyReq();B.rdvmonth=()=>blkRdvMonth();B.projmonth=()=>blkProjMonth();B.figures=()=>blkFigures();B.week=()=>blkWeek();B.assistplan=()=>blkAssistPlan();B.projets=()=>blkProjets();B.away=()=>blkAway();
 return h+homeColumns(B)+'</div>';
 }
 function platCard(p,accs){
@@ -606,7 +606,7 @@ const t=typeOf(c.type);const st=IDEA_STATES[c.ideaState]||IDEA_STATES.validee;
 let h='<div class="idea'+(c.ideaState==='proposee'&&isAdmin()?' proposee':'')+'">';
 h+='<div class="card-b"><div class="card-f"><span class="pill" style="--c:'+t.color+'">'+esc(t.label)+'</span>'+themePills(c)+'</div><span class="pill" style="--c:'+st.c+'">'+st.label+'</span></div>';
 h+='<b class="card-t">'+esc(titleOf(c))+'</b>';
-h+='<span class="by">'+(c.author==='assistant'?'Proposée par '+esc(c.authorName||roleName('assistant')):'Idée de l\'admin')+(c.createdAt?' · '+fmtStamp(c.createdAt):'')+'</span>';
+h+='<span class="by">'+(c.author==='assistant'?'Proposée par '+esc(c.authorName||roleName('assistant')):(isAdmin()?'Ton idée':'Idée de Tefi'))+(c.createdAt?' · '+fmtStamp(c.createdAt):'')+'</span>';
 if(c.notes)h+='<p>'+esc(c.notes)+'</p>';
 if((c.targets||[]).length)h+='<div class="card-f">'+targetChips(c)+'</div>';
 h+=linksHtml(c);
@@ -632,8 +632,7 @@ return'<section class="chan"><div class="chan-h"><h2>'+esc(title)+'</h2><span cl
 }
 function viewIdeas(){
 const all=allIdeas();const admin=isAdmin();
-let h='<div class="wrap"><div class="head"><div><h1>'+(admin?'Idées':'Proposer des idées')+'</h1></div>'+
-'<button class="btn" data-act="idea-new">'+ICON.plus+(admin?'Idée détaillée':'Proposition détaillée')+'</button></div>';
+let h='<div class="wrap"><div class="head"><div><h1>'+(admin?'Idées':'Proposer des idées')+'</h1></div></div>';
 h+='<form class="quick" data-form="idea"><input class="inp" id="qi" placeholder="Ex. : skit sur les taxi-be aux heures de pointe" autocomplete="off" aria-label="Nouvelle idée">'+
 '<select class="inp" id="qi-type" aria-label="Format">'+settings().types.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===S.ui.ideaType?' selected':'')+'>'+esc(t.label)+'</option>').join('')+'</select>'+
 '<button class="btn" type="submit">'+ICON.plus+(admin?'Ajouter':'Proposer')+'</button></form>';
@@ -689,7 +688,7 @@ if(!isAdmin()&&c.ideaState==='atravailler'){c.ideaState='proposee';c.review=Obje
 Store.saveContent(c);
 if(!before)logChange('content','create',c.id,titleOf(c),isAdmin()?'Idée ajoutée':'Idée proposée',null);
 else logChange('content','update',c.id,titleOf(c),before.ideaState!==c.ideaState?'Idée renvoyée pour validation':'Idée modifiée',before);
-toast(!before?(isAdmin()?'Idée ajoutée aux validées':'Idée proposée à l\'admin'):(before.ideaState!==c.ideaState?'Idée renvoyée à l\'admin':'Idée enregistrée'));
+toast(!before?(isAdmin()?'Idée ajoutée aux validées':'Idée proposée à Tefi'):(before.ideaState!==c.ideaState?'Idée renvoyée à l\'admin':'Idée enregistrée'));
 if(dock)clearIdk();
 closeIdea();
 }
@@ -1005,7 +1004,7 @@ function newDoc(kind,preset){preset=preset||{};const p=profOf(preset.profileId)|
 return{id:'d'+uid(),kind,profileId:p.id,number:nextNumber(kind,p.id,date),date,dueDate:addDays(date,kind==='devis'?30:15),companyId:preset.companyId||'',clientSnap:null,profileSnap:null,subject:'',
 lines:[{id:uid(),label:'',qty:1,unit:'forfait',price:0}],discount:0,depositPct:0,taxRate:+p.taxRate||0,currency:p.currency||'MGA',notes:kind==='devis'?(p.quoteNotes||''):(p.invoiceNotes||''),status:'brouillon',contentId:'',createdAt:Date.now()};}
 function openDoc(id,preset){
-if(!profiles().length){if(isAdmin()){go('business',{bizTab:'prof'});toast('Crée d\'abord le profil de ton entreprise.');}else toast('L\'admin doit d\'abord créer le profil de son entreprise.');return;}
+if(!profiles().length){if(isAdmin()){go('business',{bizTab:'prof'});toast('Crée d\'abord le profil de ton entreprise.');}else toast('Tefi doit d\'abord créer le profil de son entreprise.');return;}
 docDraft=id&&S.docs[id]?clone(S.docs[id]):newDoc(preset&&preset.kind||'facture',preset);docOrig=id&&S.docs[id]?clone(S.docs[id]):null;
 renderDoc();$('#docsheet').hidden=false;document.body.classList.add('locked');
 }
@@ -1249,7 +1248,7 @@ if(tab==='suivi')return viewSuivis();
 if(tab==='prof')return isAdmin()?viewProfiles()+currenciesPanel():viewEntreprises();
 if(tab==='presta')return viewPrestations();
 if(!profiles().length)return isAdmin()?'<div class="empty"><b>Commence par le profil de ton entreprise</b>Nom, téléphone, mail, NIF, STAT, RCS, adresse et pays : tu les remplis une fois, ils apparaissent ensuite sur tous tes devis et factures.<br><button class="btn primary" data-act="biz-tab" data-tab="prof">Créer mon profil d\'entreprise</button></div>'
-:'<div class="empty"><b>Aucune entreprise configurée</b>L\'admin doit d\'abord créer le profil de son entreprise.</div>';
+:'<div class="empty"><b>Aucune entreprise configurée</b>Tefi doit d\'abord créer le profil de son entreprise.</div>';
 const kind=tab==='dev'?'devis':'facture';const f=S.ui.docFilter||{};
 let list=docs().filter(d=>d.kind===kind).sort((a,b)=>(b.date+b.number)>(a.date+a.number)?1:-1);
 if(f.status)list=list.filter(d=>docState(d)[0]===f.status);if(f.profile)list=list.filter(d=>d.profileId===f.profile);if(f.client)list=list.filter(d=>d.companyId===f.client);
@@ -1288,7 +1287,7 @@ return'<div class="acc-row"><span class="acc-name"><span class="dot" style="--c:
 return h;
 }
 function viewEntreprises(){
-if(!profiles().length)return'<div class="empty"><b>Aucune entreprise</b>L\'admin n\'a pas encore créé de profil d\'entreprise.</div>';
+if(!profiles().length)return'<div class="empty"><b>Aucune entreprise</b>Tefi n\'a pas encore créé de profil d\'entreprise.</div>';
 return'<p class="muted" style="margin:0">Les entreprises qui émettent les devis et factures. Tu peux les choisir comme émetteur, sans les modifier.</p><div class="grid-2">'+profiles().map(p=>{
 const rows=[['Activité',p.activity],['Téléphone',p.phone],['E-mail',p.email],['NIF',p.nif],['STAT',p.stat],['RCS',p.rcs],['Adresse',p.address],['Pays',p.country]].filter(x=>x[1]);
 const nd=docs().filter(d=>d.profileId===p.id);
@@ -1475,7 +1474,7 @@ switch(a){
 case'pay-open':payingId=id;render();{const v=$('#pay-val');if(v)v.focus();}return true;
 case'pay-cancel':payingId=null;render();return true;
 case'pay-rest':{const d=S.docs[id];if(!d)return true;$('#pay-mode').value='amount';$('#pay-val').value=String(Math.round(docRemaining(d)*100)/100);$('#pay-kind').value='solde';}return true;
-case'pay-del':{const d=S.docs[id];const p=d&&(d.payments||[]).find(x=>x.id===el.dataset.pid);if(!p)return true;if(!isAdmin()&&!p.pending){toast('Seul l\'admin peut supprimer un paiement validé.');return true;}
+case'pay-del':{const d=S.docs[id];const p=d&&(d.payments||[]).find(x=>x.id===el.dataset.pid);if(!p)return true;if(!isAdmin()&&!p.pending){toast('Seul Tefi peut supprimer un paiement validé.');return true;}
 updateDocLog(id,x=>{x.payments=(x.payments||[]).filter(q=>q.id!==p.id);if(x.status==='payee'&&docRemaining(Object.assign({},x,{status:'envoyee'}))>0&&isAdmin())x.status='envoyee';},'Paiement supprimé · '+money(payAmount(d,p),d.currency));toast('Paiement supprimé');}return true;
 case'pay-approve':case'pay-reject':{const ok=a==='pay-approve';const d=S.docs[id];const p=d&&(d.payments||[]).find(x=>x.id===el.dataset.pid);if(!p)return true;let settled=false;
 updateDocLog(id,x=>{if(ok){const q=x.payments.find(y=>y.id===p.id);q.pending=false;q.validatedAt=Date.now();settled=settleIfPaid(x);}else x.payments=x.payments.filter(y=>y.id!==p.id);},(ok?'Paiement validé · ':'Paiement refusé · ')+money(payAmount(d,p),d.currency));
@@ -1544,7 +1543,7 @@ return'<button class="pj-card" data-act="pj-open" data-id="'+esc(m.id)+'"><div c
 '<div class="card-f"><span class="pill" style="--c:'+st[1]+'">'+st[0]+'</span>'+(cm.length?'<span class="pill plain">'+done+'/'+cm.length+' retours traités</span>':'')+'</div></div></button>';
 }
 function viewProjection(){
-if(!can('projection'))return'<div class="wrap"><div class="empty"><b>Accès coupé</b>L\'admin a désactivé Validation pour cette vue.</div></div>';
+if(!can('projection'))return'<div class="wrap"><div class="empty"><b>Accès coupé</b>Tefi a désactivé Validation pour cette vue.</div></div>';
 const u=S.ui;const tab=u.pjTab||'attente';const f=u.pjProject||'';
 let all=medias();if(f)all=all.filter(m=>m.contentId===f);
 const lists={attente:all.filter(m=>m.kind==='version'&&m.status==='attente'),corriger:all.filter(m=>m.kind==='version'&&m.status==='corriger'),rush:all.filter(m=>m.kind==='rush'),valide:all.filter(m=>m.kind==='version'&&['valide','remplacee'].includes(m.status))};
@@ -1552,9 +1551,9 @@ const L=(lists[tab]||[]).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
 let h='<div class="wrap"><div class="head"><div><h1>Validation</h1><p class="muted">Les rushs à récupérer, les versions à valider et tes retours, projet par projet.</p></div>'+
 '<div class="card-f"><button class="btn" data-act="pj-new" data-kind="rush">'+ICON.plus+'Partager des rushs</button><button class="btn primary" data-act="pj-new" data-kind="version">'+ICON.plus+'Proposer une version</button></div></div>';
 h+='<div class="cal-bar"><div class="seg" role="group" aria-label="Section">'+[['attente','À valider'],['corriger','À corriger'],['rush','Rushs'],['valide','Validées']].map(t=>'<button data-act="pj-tab" data-tab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(lists[t[0]].length&&t[0]!=='valide'?' · '+lists[t[0]].length:'')+'</button>').join('')+'</div>'+
-'<select class="inp'+(f?' on':'')+'" id="pj-project" data-pjf="1" aria-label="Projet" style="width:auto;max-width:100%"><option value="">Tous les contenus</option>'+contents().filter(c=>c.status!=='idee').map(c=>'<option value="'+esc(c.id)+'"'+(c.id===f?' selected':'')+'>'+esc(titleOf(c))+'</option>').join('')+'</select></div>';
-const empty={attente:'Aucune version en attente de retour.',corriger:'Rien à corriger pour l\'instant.',rush:'Aucun rush partagé. Colle un lien Google Drive, Dropbox ou WeTransfer.',valide:'Aucune version validée.'};
-h+=L.length?'<div class="pj-grid">'+L.map(mediaCard).join('')+'</div>':'<div class="empty"><b>Rien ici</b>'+esc(empty[tab])+'</div>';
+(!medias().length?'</div>':'<select class="inp'+(f?' on':'')+'" id="pj-project" data-pjf="1" aria-label="Projet" style="width:auto;max-width:100%"><option value="">Tous les contenus</option>'+contents().filter(c=>c.status!=='idee').map(c=>'<option value="'+esc(c.id)+'"'+(c.id===f?' selected':'')+'>'+esc(titleOf(c))+'</option>').join('')+'</select></div>');
+const empty={attente:'Quand une version est proposée, elle arrive ici pour ton retour.',corriger:'Les versions renvoyées avec tes retours arriveront ici.',rush:'Colle un lien Google Drive, Dropbox ou WeTransfer.',valide:'Les versions acceptées seront gardées ici.'};
+h+=L.length?'<div class="pj-grid">'+L.map(mediaCard).join('')+'</div>':'<div class="empty"><b>'+{attente:'Rien à valider',corriger:'Rien à corriger',rush:'Pas de rushs',valide:'Rien de validé'}[tab]+'</b>'+esc(empty[tab])+'</div>';
 if(S.mode==='cloud')h+='<p class="hint" style="margin:0">Sur ce lien, les vidéos s\'ouvrent dans un nouvel onglet : la lecture intégrée et les retours minutés automatiques fonctionnent sur ton site GitHub. Ici, tu tapes le minutage toi-même.</p>';
 return h+'</div>';
 }
@@ -2367,7 +2366,7 @@ return'<div class="th-row"><span class="label">'+esc(title)+'</span><div class="
 '<button type="button" class="th-sw" data-act="ui-theme" data-who="'+who+'" data-t="'+t.id+'" aria-pressed="'+(cur===t.id)+'" style="--sb:'+t.l[0]+';--sa:'+t.l[4]+';--ss:'+t.l[6]+';--sd:'+t.d[0]+'"><span class="th-prev"><i></i><i></i><i></i></span>'+esc(t.label)+'</button>').join('')+
 '<label class="th-sw th-custom" aria-pressed="'+(cur==='custom')+'" style="--sa:'+esc(cc)+'"><span class="th-prev"><input type="color" value="'+esc(cc)+'" data-ui-custom="'+who+'" aria-label="Couleur perso"></span>Couleur perso</label></div></div>';};
 return'<section class="panel"><div class="panel-h"><h2>Couleurs de l\'interface</h2></div><p class="hint" style="margin:-4px 0 12px">Choisis l\'assemblage de couleurs de chaque vue. Il s\'applique sur tous les appareils. Chaque thème a sa version sombre quand l\'appareil est en mode nuit.</p>'+
-row('admin','Ta vue (admin)')+row('assistant','Vue de '+roleName('assistant'))+'</section>';
+row('admin','Ta vue (admin)')+row('assistant','Vue de '+roleName('assistant'))+txtBox()+'</section>';
 }
 const LS_NAVMINI='studio-tefi-nav-mini';
 function applyNavMini(){document.body.classList.toggle('nav-mini',!!lsGet(LS_NAVMINI));const b=$('#nav-toggle');if(b){const on=!!lsGet(LS_NAVMINI);b.setAttribute('aria-label',on?'Afficher le menu':'Réduire le menu');b.title=on?'Afficher le menu':'Réduire le menu';}
@@ -2469,8 +2468,8 @@ goals:{label:'Objectifs du mois',roles:['admin','assistant']},
 production:{label:'Production et comptes',roles:['admin','assistant']},
 networks:{label:'Mes réseaux',roles:['admin','assistant']}
 };
-const HOME_DEFAULT={admin:['inbox','today','rdvmonth','projmonth','figures','week','assistplan','planning','goals','production','networks'],
-assistant:['today','mytasks','myreq','rdvmonth','projmonth','figures','planning','goals','production','networks']};
+const HOME_DEFAULT={admin:['inbox','today','rythme','rdvmonth','projmonth','figures','week','assistplan','planning','goals','production','networks'],
+assistant:['today','mytasks','myreq','rythme','rdvmonth','projmonth','figures','planning','goals','production','networks']};
 function homeLayout(role){role=role||ROLE;const L=((settings().homeLayout||{})[role])||{};const def=HOME_DEFAULT[role]||HOME_DEFAULT.admin;
 const order=(L.order||[]).filter(id=>def.includes(id));def.forEach(id=>{if(!order.includes(id))order.push(id);});
 return{order,hidden:(L.hidden||(L.order?[]:HOME_HIDE)).filter(id=>def.includes(id))};}
@@ -2483,7 +2482,7 @@ return'<section class="panel home-edit"><div class="panel-h"><h2>Personnaliser m
 ids.map((id,i)=>{const on=!L.hidden.includes(id);const avail=blockAvail(id);
 return'<div class="home-edit-row'+(on?'':' off')+'"><span>'+esc(HOME_BLOCKS[id].label)+(avail?'':' <span class="hint">(indisponible pour l\'instant)</span>')+'</span>'+
 '<div class="row-acts"><button class="icon-btn sm" data-act="home-move" data-b="'+id+'" data-d="-1" aria-label="Monter"'+(i===0?' disabled':'')+'>↑</button><button class="icon-btn sm" data-act="home-move" data-b="'+id+'" data-d="1" aria-label="Descendre"'+(i===ids.length-1?' disabled':'')+'>↓</button>'+
-'<label class="toggle"><input type="checkbox" data-home-vis="'+id+'"'+(on?' checked':'')+'>Afficher</label></div></div>';}).join('')+'</div></section>';
+'<label class="toggle"><input type="checkbox" data-home-vis="'+id+'"'+(on?' checked':'')+'>Afficher</label></div></div>';}).join('')+'</div>'+txtBox()+'</section>';
 }
 function monthBounds(){const d=pd(today());return[ds(new Date(d.getFullYear(),d.getMonth(),1)),ds(new Date(d.getFullYear(),d.getMonth()+1,0))];}
 function blkRdvMonth(){
@@ -2761,7 +2760,7 @@ return'<section class="panel"><div class="panel-h"><h2>Mes demandes à Tefi</h2>
 function blkMyReq(){return can('requests')?myRequestsPanel(false):'';}
 function inboxItems(){
 if(!isAdmin())return[];const it=[];const ua=roleName('assistant');
-requestsOpen().forEach(r=>it.push({key:'req:'+r.id+':'+(r.relances||[]).length,kind:'req',id:r.id,label:ua+' vous demande : '+reqTitle(r),sub:reqTypeOf(r.type).short+((r.relances||[]).length?' · relancée '+r.relances.length+'×':'')+(r.needBy?' · pour le '+fmtShort(r.needBy):''),prio:r.urgency,at:reqLastRelance(r),status:r.status}));
+requestsOpen().forEach(r=>it.push({key:'req:'+r.id+':'+(r.relances||[]).length,kind:'req',id:r.id,label:ua+' te demande : '+reqTitle(r),sub:reqTypeOf(r.type).short+((r.relances||[]).length?' · relancée '+r.relances.length+'×':'')+(r.needBy?' · pour le '+fmtShort(r.needBy):''),prio:r.urgency,at:reqLastRelance(r),status:r.status}));
 docs().forEach(d=>{if(d.sigRequested&&!d.signed&&!requestsOpen().some(r=>r.type==='signature'&&r.link&&r.link.id===d.id))it.push({key:'sig:'+d.id,kind:'sig',id:d.id,label:'Signer '+(d.kind==='devis'?'le devis ':'la facture ')+d.number,sub:'Demandé par '+(d.sigRequested.by||ua),prio:'p3',at:d.sigRequested.at||0});});
 ideasToHandle().forEach(c=>it.push({key:'idea:'+c.id,kind:'idea',id:c.id,label:'Idée proposée : '+titleOf(c),sub:'Par '+(c.authorName||ua),prio:'p2',at:c.updatedAt||0}));
 medias().filter(m=>m.kind==='version'&&m.status==='attente').forEach(m=>it.push({key:'ver:'+m.id,kind:'ver',id:m.id,label:'Valider « '+(m.title||'')+' » V'+(m.version||1),sub:'Envoyée par '+(m.createdBy||ua),prio:'p3',at:m.createdAt||0}));
@@ -2963,7 +2962,8 @@ Object.keys(kept).forEach(k=>{const el=document.getElementById(k);if(el&&!el.val
 if(fid){const el=document.getElementById(fid);if(el){el.focus({preventScroll:true});try{if(s0!=null)el.setSelectionRange(s0,s1);}catch(e){}}}
 const nb=$('#board');if(nb)nb.scrollLeft=bl;
 const inHub=HUB.some(t=>t[0]===S.ui.view);const navCur=inHub?'contents':S.ui.view;
-document.querySelectorAll('.nav-btn[data-nav]').forEach(b=>{const v=b.dataset.nav;if(v===navCur||(v==='more'&&['networks','settings','plans','rapport'].includes(navCur)))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+const navB=[...document.querySelectorAll('.nav-btn[data-nav]')];const navEx=navB.some(b=>b.dataset.nav===S.ui.view&&b.getClientRects().length);
+navB.forEach(b=>{const v=b.dataset.nav;if(v===(navEx?S.ui.view:navCur)||(!navEx&&v==='more'&&['networks','settings','plans','rapport'].includes(navCur)))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 $('#cnt-contents').textContent=(hubCount('ideas')+hubCount('projection'))||'';$('#cnt-biz').textContent=(isAdmin()?pendingDocs().length:0)||'';
 $('#role-btn').innerHTML='<span><b>'+esc(isAdmin()?'Tefi':roleName(ROLE))+'</b><span>'+(S.mode==='supa'?'Se déconnecter':'Changer de vue')+'</span></span>';
 {const np=$('#nav-plans');const showP=ROLE==='assistant'||(isAdmin()&&!!settings().showAssistPlan);np.hidden=!showP;np.querySelector('.nav-plans-l').textContent=isAdmin()?'Tâches de '+roleName('assistant'):'Mes tâches';
@@ -2993,7 +2993,7 @@ function diffSummary(b,a){
 const p=[];const J=JSON.stringify;
 if(b.title!==a.title)p.push('Titre');
 if(b.type!==a.type)p.push('Format : '+typeOf(b.type).label+' → '+typeOf(a.type).label);
-if(J(b.themes||[])!==J(a.themes||[]))p.push('Thématiques');
+if(J(b.themes||[])!==J(a.themes||[]))p.push('Thématiques');if((b.cover||'')!==(a.cover||''))p.push('Image');
 if(b.status!==a.status)p.push('Statut : '+statusOf(b.status).label+' → '+statusOf(a.status).label);
 if(J(b.publications)!==J(a.publications))p.push('Diffusion');
 if(J(b.scenes)!==J(a.scenes))p.push('Script');
@@ -3087,7 +3087,7 @@ function renderPeek(){
 const c=S.contents[peekId];if(!c){closePeek();return;}
 const panel=$('#peek-panel');const st=panel.scrollTop;const ae=document.activeElement;const fid=ae&&ae.id&&panel.contains(ae)?ae.id:null;
 const t=typeOf(c.type);
-let h='<div class="peek-h"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><div class="card-f"><span class="pill" style="--c:'+t.color+'">'+esc(t.label)+'</span>'+distPill(c)+themePills(c)+'</div><h2>'+esc(titleOf(c))+'</h2></div><button class="icon-btn" data-act="peek-close" aria-label="Fermer">'+ICON.x+'</button></div>';
+let h='<div class="peek-h"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px"><div class="card-f"><span class="pill" style="--c:'+t.color+'">'+esc(t.label)+'</span>'+distPill(c)+themePills(c)+'</div><h2>'+esc(titleOf(c))+'</h2></div>'+thumb(c,'mid')+'<button class="icon-btn" data-act="peek-close" aria-label="Fermer">'+ICON.x+'</button></div>';
 h+='<div class="peek-b">';
 h+='<label class="field"><span>Statut</span><select class="inp" id="pk-status" data-pk="status" style="max-width:220px">'+STATUSES.map(s=>'<option value="'+s.id+'"'+(s.id===c.status?' selected':'')+'>'+s.label+'</option>').join('')+'</select></label>';
 h+='<div class="ed-sec"><div class="ed-sec-h"><h3>Diffusion</h3><span class="mono muted">'+c.publications.length+'</span></div>';
@@ -3158,7 +3158,7 @@ const S2=settings();const types=S2.types;
 let h='<div class="sheet-top"><button class="icon-btn" data-act="ed-close" aria-label="Fermer">'+ICON.x+'</button><span class="saved" id="ed-saved"></span>'+
 '<button class="btn small" data-act="ed-copy" title="Copier la légende et les hashtags">'+ICON.copy+'Légende</button><button class="btn small primary" data-act="ed-close">Terminé</button></div>';
 h+='<div class="sheet-body">'+editorTop(c);
-h+='<div class="ed-sec"><input class="title-inp" id="ed-title" data-f="title" value="'+esc(c.title)+'" placeholder="Titre du contenu" aria-label="Titre">'+
+h+='<div class="ed-sec">'+coverField(c)+'<input class="title-inp" id="ed-title" data-f="title" value="'+esc(c.title)+'" placeholder="Titre du contenu" aria-label="Titre">'+
 '<div class="f-grid"><label class="field"><span>Format</span><select class="inp" id="ed-type" data-f="type">'+types.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===c.type?' selected':'')+'>'+esc(t.label)+'</option>').join('')+(types.some(t=>t.id===c.type)?'':'<option value="'+esc(c.type)+'" selected>Sans format</option>')+'</select></label>'+
 '<label class="field"><span>Durée</span><input class="inp" id="ed-duration" data-f="duration" value="'+esc(c.duration)+'" placeholder="ex. 60 s, 12 min"></label></div>'+
 '<div class="field"><span>Thématiques</span><div class="theme-pick">'+S2.themes.map(t=>'<button type="button" data-act="ed-theme" data-t="'+esc(t.id)+'" aria-pressed="'+c.themes.includes(t.id)+'">'+esc(t.label)+'</button>').join('')+'</div></div>'+
@@ -3438,12 +3438,12 @@ const all=projectsAll().map(normPrj);
 const L=all.filter(p=>(f==='tous'||(f==='actifs'&&PRJ_ACTIVE.includes(p.status))||p.status===f)&&(!uf||p.universe===uf));
 let h='<div class="wrap"><div class="head"><div><h1>Projets</h1><p class="muted">Albums, clips, séries… Développe tes idées, fixe une sortie, suis tes objectifs et relie les contenus qui en font partie.</p></div>'+
 '<button class="btn primary need-projets" data-act="prj-new">'+ICON.plus+'Nouveau projet</button></div>';
-h+='<div class="filters"><div class="seg sm" role="group" aria-label="Statut">'+[['actifs','En cours'],['sorti','Sortis'],['pause','En pause'],['tous','Tous']].map(k=>'<button data-act="prj-filter" data-v="'+k[0]+'" aria-pressed="'+(f===k[0])+'">'+k[1]+' <span class="mono">'+all.filter(p=>k[0]==='tous'||(k[0]==='actifs'?PRJ_ACTIVE.includes(p.status):p.status===k[0])).length+'</span></button>').join('')+'</div>'+
-'<div class="seg sm" role="group" aria-label="Univers">'+[['','Tous univers']].concat(PRJ_UNIV.map(x=>[x.id,x.label])).map(k=>'<button data-act="prj-univ" data-v="'+k[0]+'" aria-pressed="'+(uf===k[0])+'">'+esc(k[1])+'</button>').join('')+'</div></div>';
+if(all.length)h+='<div class="filters"><div class="seg sm" role="group" aria-label="Statut">'+[['actifs','En cours'],['sorti','Sortis'],['pause','En pause'],['tous','Tous']].filter(k=>k[0]==='tous'||k[0]===f||all.some(p=>k[0]==='actifs'?PRJ_ACTIVE.includes(p.status):p.status===k[0])).map(k=>'<button data-act="prj-filter" data-v="'+k[0]+'" aria-pressed="'+(f===k[0])+'">'+k[1]+' <span class="mono">'+all.filter(p=>k[0]==='tous'||(k[0]==='actifs'?PRJ_ACTIVE.includes(p.status):p.status===k[0])).length+'</span></button>').join('')+'</div>'+
+(!uf&&new Set(all.map(p=>p.universe)).size<2?'</div>':'<div class="seg sm" role="group" aria-label="Univers">'+[['','Tous univers']].concat(PRJ_UNIV.map(x=>[x.id,x.label])).map(k=>'<button data-act="prj-univ" data-v="'+k[0]+'" aria-pressed="'+(uf===k[0])+'">'+esc(k[1])+'</button>').join('')+'</div></div>');
 if(!all.length)return h+'<div class="empty"><b>Aucun projet pour l\'instant</b>Un album, un clip, une série, le « Projet Oscar »… Crée ton premier projet pour poser l\'idée, la sortie visée et les objectifs.'+(can('projets')?'<br><button class="btn primary" data-act="prj-new">Nouveau projet</button>':'')+'</div></div>';
 const up=all.filter(p=>PRJ_ACTIVE.includes(p.status)&&prjRelease(p)).sort((a,b)=>prjRelease(a).target<prjRelease(b).target?-1:1);
 if(up.length&&f==='actifs')h+='<section class="panel"><div class="panel-h"><h2>Prochaines sorties</h2></div><div class="rel-line">'+up.slice(0,8).map(p=>{const r=prjRelease(p);return'<button class="rel-item" data-act="prj-open" data-id="'+esc(p.id)+'" style="--c:'+prjUniv(p).c+'"><span class="label">'+esc(r.label)+'</span><b>'+esc(prjTitle(p))+'</b><span class="mono muted">'+prjProgress(p).pct+' %</span></button>';}).join('')+'</div></section>';
-h+=L.length?'<div class="prj-grid">'+L.map(prjCard).join('')+'</div>':'<div class="empty"><b>Rien ici</b>Aucun projet avec ces filtres.</div>';
+h+=L.length?'<div class="prj-grid">'+L.map(prjCard).join('')+'</div>':'<div class="empty"><b>'+(f==='actifs'&&!uf?'Aucun projet en cours':'Aucun projet dans cette sélection')+'</b>'+(all.length>1?'Tes '+all.length+' projets sont':'Ton projet est')+' dans « Tous ».<br><button class="btn" data-act="prj-all">Voir tous les projets</button></div>';
 return h+'</div>';
 }
 let prjDraft=null,prjOrig=null,prjT=null;
@@ -3532,7 +3532,7 @@ return'<div class="ed-sec"><div class="ed-sec-h"><h2>Projet</h2></div>'+(L.lengt
 function blkProjets(){
 const L=projectsAll().map(normPrj).filter(p=>PRJ_ACTIVE.includes(p.status));
 let h='<section class="panel"><div class="panel-h"><h2>Projets en cours</h2><button class="btn ghost small" data-nav="projets">Tout voir</button></div>';
-if(!L.length)return h+'<div class="empty"><b>Aucun projet en cours</b>Crée un projet (album, clip, série…) pour suivre ses objectifs.'+(can('projets')?'<br><button class="btn primary" data-act="prj-new">Nouveau projet</button>':'')+'</div></section>';
+if(!L.length)return'';
 return h+'<div class="rows">'+L.slice(0,6).map(p=>{const r=prjRelease(p);const late=prjLateGoals(p).length;const g=prjProgress(p);
 return'<div class="row"><button class="row-main" data-act="prj-open" data-id="'+esc(p.id)+'"><b>'+esc(prjTitle(p))+'</b><span class="row-meta"><span class="pill" style="--c:'+prjUniv(p).c+'">'+esc(prjType(p))+'</span><span>'+(r?'Sortie '+esc(r.label):'Sortie à fixer')+'</span>'+(g.n?'<span class="mono">'+g.d+'/'+g.n+'</span>':'')+(late?'<span class="late-txt">'+plural(late,'objectif')+' en retard</span>':'')+'</span>'+
 '<span class="prog"><i style="width:'+g.pct+'%;--c:'+prjUniv(p).c+'"></i></span></button></div>';}).join('')+'</div></section>';}
@@ -3657,7 +3657,7 @@ const t=today(),end=addDays(t,30);
 const L=offsAll().filter(x=>x.status!=='refused'&&isValidDate(x.start)&&offEnd(x)>=t&&x.start<=end).map(x=>['off',x.start<t?t:x.start,x])
 .concat(can('trips')?tripsAll().filter(x=>isValidDate(x.start)&&tripEnd(x)>=t&&x.start<=end).map(x=>['trip',x.start<t?t:x.start,x]):[]).sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);
 let h='<section class="panel"><div class="panel-h"><h2>Absences et déplacements</h2><div class="row-acts"><span class="hint">30 jours</span><button class="btn small" data-act="off-new">'+ICON.plus+'Indispo</button>'+(can('trips')?'<button class="btn small" data-act="trip-new">'+ICON.plus+'Déplacement</button>':'')+'</div></div>';
-if(!L.length)return h+'<p class="muted" style="margin:0">Personne n\'est absent ni en déplacement ces 30 prochains jours.</p></section>';
+if(!L.length)return'';
 return h+'<div class="rows">'+L.slice(0,8).map(r=>r[0]==='off'?offRow(r[2],{showDate:true}):tripRow(r[2],{showDate:true,showRel:true})).join('')+'</div></section>';}
 HOME_BLOCKS.projets={label:'Projets en cours',roles:['admin','assistant']};
 HOME_BLOCKS.away={label:'Absences et déplacements',roles:['admin','assistant']};
@@ -4008,22 +4008,23 @@ return'<button data-nav="'+t[0]+'"'+(cur===t[0]?' aria-current="true"':'')+'>'+t
 const RANGES=[['7','7 jours'],['30','30 jours'],['all','Tout']];
 function laneItem(e){const c=e.c,s=statusOf(c.status),late=isLate(e),d=pd(e.date);
 const others=[];(c.publications||[]).forEach(p=>{const a=S.accounts[p.accountId];if(p.id===e.p.id||!a)return;const pl=platOf(a.platform);if(pl.id!==evPlat(e).id&&!others.some(o=>o.id===pl.id))others.push(pl);});
-return'<li class="li'+(late?' late':'')+'"><button class="li-main" data-act="peek" data-id="'+esc(c.id)+'"><span class="li-when"><b>'+DAYS[dow(e.date)]+'. '+d.getDate()+' '+MSHORT[d.getMonth()]+'</b>'+(e.time?' '+esc(e.time):'')+(late?' <em>en retard</em>':e.date===today()?' <em class="now">aujourd\'hui</em>':'')+'</span>'+
+return'<li class="li'+(late?' late':'')+'">'+thumb(c)+'<button class="li-main" data-act="peek" data-id="'+esc(c.id)+'"><span class="li-when"><b>'+DAYS[dow(e.date)]+'. '+d.getDate()+' '+MSHORT[d.getMonth()]+'</b>'+(e.time?' '+esc(e.time):'')+(late?' <em>en retard</em>':e.date===today()?' <em class="now">aujourd\'hui</em>':'')+'</span>'+
 '<span class="li-t">'+esc(titleOf(c))+'</span><span class="li-m">'+(e.a?esc(e.a.handle)+', ':'')+esc(typeOf(c.type).label.toLowerCase())+', '+esc(s.label.toLowerCase())+'</span>'+
 (others.length?'<span class="li-o">Aussi sur '+others.map(o=>platPin(o,'xs')).join('')+'</span>':'')+'</button>'+
-'<button class="icon-btn sm need-projStatus" data-act="mark-done" data-id="'+esc(c.id)+'" data-pid="'+esc(e.p.id)+'" title="Marquer publié" aria-label="Marquer « '+esc(titleOf(c))+' » publié sur '+esc(evPlat(e).label)+'">'+ICON.check+'</button></li>';}
+(isDue(e)?pubBtn(e)+'</li>':'<button class="icon-btn sm need-projStatus" data-act="mark-done" data-id="'+esc(c.id)+'" data-pid="'+esc(e.p.id)+'" title="Marquer publié" aria-label="Marquer « '+esc(titleOf(c))+' » publié sur '+esc(evPlat(e).label)+'">'+ICON.check+'</button></li>');}
 function viewContents(){
 const u=S.ui,t=today();const range=u.planRange||'all';const end=range==='all'?'9999-12-31':addDays(t,+range);
 const all=events({filtered:true,prod:false,rdv:false}).filter(e=>e.kind==='pub');
 const plan=all.filter(e=>!e.p.done&&e.date<=end);
 const plats=settings().platforms.filter(p=>accounts().some(a=>a.platform===p.id));if(plan.some(e=>!e.a))plats.push(NO_PLAT);
 if(u.pin&&!plats.some(p=>p.id===u.pin))u.pin='';
+const narrow=window.innerWidth<900;const seg='<div class="seg" role="group" aria-label="Période">'+RANGES.map(r=>'<button data-act="plan-range" data-r="'+r[0]+'" aria-pressed="'+(range===r[0])+'">'+r[1]+'</button>').join('')+'</div>';
 const nOf=id=>plan.filter(e=>evPlat(e).id===id).length;const late=plan.filter(isLate).length;
-let h='<div class="wrap"><div class="head"><div><h1>Contenus prévus</h1><p class="muted">'+(plan.length?plural(plan.length,'publication')+(late?', dont '+late+' en retard':''):'Aucune publication datée')+'</p></div><button class="btn primary need-projEdit" data-act="new" data-date="'+t+'">'+ICON.plus+'Planifier un contenu</button></div>';
+let h='<div class="wrap"><div class="head"><div><h1>Contenus prévus</h1><p class="muted">'+(plan.length?plural(plan.length,'publication')+(late?', dont '+late+' en retard':''):'Aucune publication datée')+'</p></div><button class="btn primary need-projEdit" data-act="new" data-date="'+t+'">'+ICON.plus+'Planifier un contenu</button>'+(narrow&&accounts().length?filterBar().replace('<div class="filters"','<div class="filt-p">'+seg+'</div><div class="filters"').replace('Filtrer','Filtrer'+(range==='all'?'':', '+range+' jours')):'')+'</div>';
 if(!accounts().length)return h+'<div class="empty"><b>Ajoute d\'abord tes comptes</b>Chaque plateforme deviendra un pin, avec ses contenus prévus.<br><button class="btn primary" data-nav="networks">Ajouter un compte</button></div></div>';
 h+='<div class="planbar"><div class="pins" role="group" aria-label="Plateformes"><button class="pinbtn all" data-act="pin" data-p="" aria-pressed="'+!u.pin+'">Toutes <span class="n">'+plan.length+'</span></button>'+
 plats.map(p=>'<button class="pinbtn" data-act="pin" data-p="'+esc(p.id)+'" aria-pressed="'+(u.pin===p.id)+'" style="--c:'+esc(p.color)+'">'+platPin(p)+esc(p.label)+' <span class="n">'+nOf(p.id)+'</span></button>').join('')+'</div>'+
-'<div class="seg" role="group" aria-label="Période">'+RANGES.map(r=>'<button data-act="plan-range" data-r="'+r[0]+'" aria-pressed="'+(range===r[0])+'">'+r[1]+'</button>').join('')+'</div></div>'+filterBar();
+(narrow?'':seg)+'</div>'+(narrow?'':filterBar());
 const shown=u.pin?plats.filter(p=>p.id===u.pin):plats;
 h+='<div class="lanes'+(shown.length===1?' one':'')+'">'+shown.map(p=>{const L=plan.filter(e=>evPlat(e).id===p.id);
 return'<section class="lane" style="--c:'+esc(p.color)+'"><h2>'+platPin(p,'lg')+'<span>'+esc(p.label)+'</span><span class="n">'+L.length+'</span></h2>'+
@@ -4050,7 +4051,7 @@ return h+'</section>';
 
 /* ================= 7.0 · Résumé en deux colonnes ================= */
 const HOME_SIDE=['inbox','myreq','goals','assistplan','projets','away','networks','figures','week'];
-const HOME_HIDE=['networks','production','figures','week','projmonth'];
+const HOME_HIDE=['planning','networks','production','figures','week','projmonth'];
 function homeColumns(B){const L=homeLayout();const m=[],s=[];
 L.order.forEach(id=>{if(L.hidden.includes(id)||!blockAvail(id)||!B[id])return;const x=B[id]();if(x)(HOME_SIDE.includes(id)?s:m).push(x);});
 return'<div class="home-cols'+(s.length&&m.length?'':' one')+'">'+(m.length?'<div class="hc">'+m.join('')+'</div>':'')+(s.length?'<div class="hc side">'+s.join('')+'</div>':'')+'</div>';}
@@ -4234,6 +4235,7 @@ function submitIdk(){const v=IDK.title.trim();if(!v){toast('Écris ton idée en 
 const c=newIdea();c.title=v;c.notes=IDK.notes.trim();c.type=IDK.type||S.ui.ideaType||c.type;c.links=[];Store.saveContent(c);logChange('content','create',c.id,v,isAdmin()?'Idée ajoutée':'Idée proposée',null);clearIdk();toast(isAdmin()?'Idée ajoutée':'Idée proposée à Tefi');}
 function handleV7Click(a,el){
 switch(a){
+case'prj-all':S.ui.prjFilter='tous';S.ui.prjUniv='';saveUI();render();return true;
 case'pin':S.ui.pin=S.ui.pin===el.dataset.p?'':el.dataset.p;saveUI();render();return true;
 case'plan-range':S.ui.planRange=el.dataset.r;saveUI();render();return true;
 case'plan-on':{if(!can('projEdit')){toast(DENIED);return true;}const f=S.ui.filters,keep=f.platform,ka=f.account;f.platform=el.dataset.p;f.account='';openEditor(null,{date:today()});f.platform=keep;f.account=ka;return true;}
@@ -4266,7 +4268,7 @@ if(e.key==='Enter'&&e.target.id==='gq'){e.preventDefault();clearTimeout(searchT)
 /* ================= 8.0 · Lignes de liste ================= */
 const CHEV='<svg class="chev-r" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3l7 7-7 7"/></svg>';
 function dateBox(d,late){return'<div class="when'+(late?' late':'')+(d===today()?' now':'')+'"><span>'+DAYS[dow(d)]+'.</span><b>'+pd(d).getDate()+'</b><span>'+MSHORT[pd(d).getMonth()]+'</span></div>';}
-function listRow(o){return'<div class="row'+(o.done?' isdone':'')+'">'+(o.date?dateBox(o.date,o.late):'')+(o.color?'<i class="bar" style="--c:'+esc(o.color)+'"></i>':'')+
+function listRow(o){return'<div class="row'+(o.done?' isdone':'')+'">'+(o.date?dateBox(o.date,o.late):'')+(o.lead||'')+
 '<button class="row-main" data-act="'+o.act+'" data-id="'+esc(o.id)+'"'+(o.attrs||'')+'><b>'+esc(o.title)+'</b>'+(o.sub?'<span class="row-sub">'+esc(o.sub)+'</span>':'')+(o.note?'<span class="row-sub '+(o.noteCls||'late-txt')+'">'+esc(o.note)+'</span>':'')+'</button>'+
 (o.end?'<span class="row-end">'+esc(o.end)+'</span>':'')+(o.acts||CHEV)+'</div>';}
 const cap1=s=>String(s||'').replace(/^./,c=>c.toUpperCase());
@@ -4278,30 +4280,21 @@ function evRow(e,opts){
 if(e.kind==='rdv')return rdvRow(e.r,opts);
 opts=opts||{};const c=e.c,late=isLate(e),pub=e.kind==='pub',done=pub&&e.p.done;
 const what=pub?(e.a?platOf(e.a.platform).label+', '+e.a.handle:pendingLabel(e.p)):e.kind==='shoot'?'Tournage'+(e.dn>1?', jour '+(e.di+1)+' sur '+e.dn:'')+(e.s.location?', '+e.s.location:''):'Montage';
-return listRow({date:opts.showDate?e.date:'',late,done,color:pub?accColor(e.a):e.kind==='shoot'?'#C9402A':'#8E8E93',act:'peek',id:c.id,title:titleOf(c),sub:what,note:late?'En retard, '+rel(e.date):done?'Publié':'',noteCls:late?'late-txt':'ok-txt',end:e.time||'',acts:pub&&!done?markBtn(c,e.p):CHEV});
+return listRow({lead:pub?thumb(c)||(e.a?platPin(platOf(e.a.platform)):''):thumb(c),date:opts.showDate?e.date:'',late,done,color:pub?accColor(e.a):e.kind==='shoot'?'#C9402A':'#8E8E93',act:'peek',id:c.id,title:titleOf(c),sub:what,note:late?'En retard, '+rel(e.date):done?'Publié':'',noteCls:late?'late-txt':'ok-txt',end:e.time||'',acts:pub&&!done?(isDue(e)?pubBtn(e):markBtn(c,e.p)):CHEV});
 }
 function contentRow(c){
 const s=statusOf(c.status),np=nextPub(c);
-return listRow({color:s.c,act:'peek',id:c.id,title:titleOf(c),sub:s.label+', '+typeOf(c.type).label.toLowerCase(),end:np&&isValidDate(np.date)?fmtShort(np.date):'Sans date'});
+return listRow({lead:thumb(c),color:s.c,act:'peek',id:c.id,title:titleOf(c),sub:s.label+', '+typeOf(c.type).label.toLowerCase(),end:np&&isValidDate(np.date)?fmtShort(np.date):'Sans date'});
 }
 
 /* ================= 8.0 · Résumé ================= */
-const TI={today:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',late:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/>',inbox:'<path d="M4 13l2.5-8h11L20 13v6H4z"/><path d="M4 13h5l1.2 2.500h3.600L15 13h5"/>',rdv:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6"/>',task:'<path d="M5 12.500l4.5 4.500L19 7.5"/>'};
-function tiles(){
-const t=today(),end=addDays(t,6);
-const late=events({filtered:false,prod:false,rdv:false}).filter(isLate).length;
-const L=[['today','Aujourd\'hui',todayItems().length,'#0068D6','data-act="goto-cal"'],['late','En retard',late,'#C9301C','data-nav="contents"']];
-if(isAdmin())L.push(['inbox','À traiter',inboxItems().length,'#B25000','data-act="inbox-open"']);else{const G=taskGroups(tasksVisible());L.push(['task','Mes tâches',G.late.length+G.today.length,'#B25000','data-nav="plans"']);}
-if(can('rdv'))L.push(['rdv','Agenda, 7 jours',Object.values(S.rdv).filter(x=>isValidDate(x.date)&&x.date>=t&&x.date<=end).length,'#1F7F38','data-act="alert-go" data-k="biz" data-v="rdv"']);
-return'<div class="tiles">'+L.map(x=>'<button class="tile" '+x[4]+'><span class="tile-i" style="--c:'+x[3]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+TI[x[0]]+'</svg></span><strong>'+x[2]+'</strong><span class="tile-l">'+x[1]+'</span></button>').join('')+'</div>';
-}
 function homeTop(){
 const it=todayItems();const A=alertsList().filter(x=>x[2]!=='late'&&!(isAdmin()&&x[2]==='ideas'));
 let h='<section class="panel today"><div class="panel-h"><h2>Aujourd\'hui</h2></div>';
-h+=it.length?'<div class="rows">'+it.slice(0,12).map(x=>{const ic=TODAY_IC[x.ic];return listRow({color:ic[1],act:x.act,id:x.id,title:x.label,sub:ic[0]+', '+x.sub.replace(/ · /g,', '),end:x.time||''});}).join('')+'</div>'
+h+=it.length?'<div class="rows">'+it.slice(0,12).map(x=>{const ic=TODAY_IC[x.ic];return listRow({lead:x.act==='peek'?thumb(S.contents[x.id]):'',act:x.act,id:x.id,title:x.label,sub:ic[0]+', '+x.sub.replace(/ · /g,', '),end:x.time||''});}).join('')+'</div>'
 :'<p class="muted flat">Rien de prévu aujourd\'hui.</p>';
 h+='</section>';
-if(A.length)h+='<section class="panel"><div class="panel-h"><h2>À surveiller</h2></div><div class="rows">'+A.map(x=>'<div class="row"><i class="bar" style="--c:'+x[3]+'"></i><button class="row-main" data-act="alert-go" data-k="'+x[1]+'" data-v="'+x[2]+'"><b>'+esc(x[0])+'</b></button>'+CHEV+'</div>').join('')+'</div></section>';
+if(A.length)h+='<section class="panel"><div class="panel-h"><h2>À surveiller</h2></div><div class="rows">'+A.map(x=>'<div class="row"><button class="row-main" data-act="alert-go" data-k="'+x[1]+'" data-v="'+x[2]+'"><b>'+esc(x[0])+'</b></button>'+CHEV+'</div>').join('')+'</div></section>';
 return h;
 }
 
@@ -4321,7 +4314,7 @@ const R=(attr,l,e)=>'<button '+attr+'><span>'+l+'</span>'+(e?'<span class="row-e
 let h='<div class="wrap"><div class="head"><div><h1>Plus</h1></div></div>';
 h+=g([R('data-nav="rapport"','Rapport'),(ROLE==='assistant'||settings().showAssistPlan)&&R('data-nav="plans"',isAdmin()?'Tâches de '+esc(roleName('assistant')):'Mes tâches'),R('data-act="inbox-open"',isAdmin()?'À traiter':'Nouveautés',bellCount()||'')]);
 h+=g([R('data-nav="networks"','Réseaux et comptes'),isAdmin()&&R('data-nav="settings"','Réglages')]);
-h+='<section class="panel"><div class="panel-h"><h2>Synchronisation</h2></div>'+syncBox()+'</section><section class="panel"><div class="panel-h"><h2>Rappels</h2></div>'+notifBox()+'</section>';
+h+='<section class="panel">'+txtBox()+'</section><section class="panel"><div class="panel-h"><h2>Synchronisation</h2></div>'+syncBox()+'</section><section class="panel"><div class="panel-h"><h2>Rappels</h2></div>'+notifBox()+'</section>';
 if(!isAdmin()&&can('history'))h+=historyPanel();
 h+=g(['<button class="center" data-act="switch-role"><span>'+(S.mode==='supa'?'Se déconnecter':'Changer de vue')+'</span></button>']);
 return h+'<p class="hint foot">'+esc(isAdmin()?'Tefi':roleName(ROLE))+', version '+APP_VERSION+'</p></div>';
@@ -4404,6 +4397,141 @@ if(a==='evt-opt'&&rdvDraft){rdvDraft.option=el.dataset.k==='1';renderRdv();retur
 return _h(a,el);};}
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&dayAt){e.stopImmediatePropagation();closeDay();}},true);
 const repRdvN=D=>{const e=D.rdv.filter(isEvt).length;return plural(D.rdv.length-e,'rendez-vous','rendez-vous')+(e?', '+plural(e,'événement'):'');};
+/* ================= 8.1 · Couverture ================= */
+const okCover=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+function thumb(c,cls){return c&&okCover(c.cover)?'<img class="cov'+(cls?' '+cls:'')+'" src="'+c.cover+'" alt="" decoding="async">':'';}
+async function setCover(file){
+if(!file||!draft)return;const id=draft.id;
+if(!/^image\//.test(file.type)){toast('Choisis une image.');return;}
+try{const u=URL.createObjectURL(file);const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u;});
+const r=Math.min(1,320/Math.max(im.naturalWidth,im.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.naturalWidth*r));cv.height=Math.max(1,Math.round(im.naturalHeight*r));
+const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
+if(!draft||draft.id!==id)return;draft.cover=cv.toDataURL('image/jpeg',.72);pending=true;flushSave();renderEditor();toast('Image ajoutée');
+}catch(e){toast('Image illisible. Essaie une photo JPG ou PNG.');}}
+function coverField(c){return'<div class="cov-f">'+(thumb(c,'big')||'<span class="cov big none" aria-hidden="true"></span>')+'<div><b>Image du contenu</b><span class="hint">Miniature, photo ou affiche, pour le reconnaître d\'un coup d\'œil.</span><div class="card-f"><label class="btn small">'+(okCover(c.cover)?'Changer':'Choisir une image')+'<input type="file" accept="image/*" class="sr" id="ed-cover"></label>'+(okCover(c.cover)?'<button type="button" class="btn small ghost" data-act="cover-del">Retirer</button>':'')+'</div></div></div>';}
+document.addEventListener('change',e=>{if(e.target.id==='ed-cover'){const f=e.target.files&&e.target.files[0];e.target.value='';setCover(f);}});
+
+/* ================= 8.1 · Résumé : une phrase et la prochaine chose ================= */
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+const allPubs=()=>events({filtered:false,prod:false,rdv:false}).filter(e=>e.kind==='pub');
+const isDue=e=>e.kind==='pub'&&!e.p.done&&isValidDate(e.date)&&e.date<=today();
+function pubBtn(e,cls){return'<button class="btn small need-projStatus'+(cls?' '+cls:'')+'" data-act="pub-go" data-id="'+esc(e.c.id)+'" data-pid="'+esc(e.p.id)+'" aria-label="Publier « '+esc(titleOf(e.c))+' » sur '+esc(evPlat(e).label)+'">Publier</button>';}
+function homeLead(){
+const n=todayItems().length,late=allPubs().filter(isLate).length;const L=[];
+L.push(n?'<button data-act="day-open" data-date="'+today()+'">'+plural(n,'chose')+' aujourd\'hui</button>':'Rien de prévu aujourd\'hui');
+if(late)L.push('<button class="late-txt" data-nav="contents">'+plural(late,'publication')+' en retard</button>');
+if(isAdmin()){const k=inboxItems().length;if(k)L.push('<button data-act="inbox-open">'+plural(k,'décision')+' à prendre</button>');}
+else{const G=taskGroups(tasksVisible());const k=G.late.length+G.today.length;if(k)L.push('<button data-nav="plans">'+plural(k,'tâche')+' à faire</button>');}
+return'<p class="lead">'+(L.length>1?L.slice(0,-1).join(', ')+' et '+L[L.length-1]:L[0])+'.</p>';}
+function nextUp(){
+const t=today(),now=nowHM(),P=allPubs().filter(e=>!e.p.done&&isValidDate(e.date)).sort((a,b)=>(a.date+(a.time||'99'))<(b.date+(b.time||'99'))?-1:1);
+const pub=(e,k)=>({k,title:titleOf(e.c),sub:evPlat(e).label+(e.a?', '+e.a.handle:''),cov:thumb(e.c,'mid')||platPin(evPlat(e),'lg'),act:'peek',id:e.c.id,btn:isDue(e)?pubBtn(e,'primary'):''});
+const past=P.find(e=>e.date===t&&e.time&&e.time<now);if(past)return pub(past,'C\'était prévu à '+past.time);
+const T=todayItems();const up=T.find(x=>x.time&&x.time>=now);
+if(up){if(up.ic==='pub'){const e=P.find(p=>p.date===t&&p.c.id===up.id&&p.time===up.time);if(e)return pub(e,'Prochaine chose, à '+up.time);}
+return{k:'Prochaine chose, à '+up.time,title:up.label,sub:up.sub.replace(/ · /g,', '),act:up.act,id:up.id};}
+const lt=P.find(e=>e.date<t);if(lt)return pub(lt,'En retard, '+rel(lt.date));
+const any=T.find(x=>!x.time);if(any)return{k:'À faire aujourd\'hui',title:any.label,sub:any.sub.replace(/ · /g,', '),act:any.act,id:any.id};
+const nx=P.find(e=>e.date>t);if(nx)return pub(nx,'Prochaine publication, '+fmtDay(nx.date)+(nx.time?' à '+nx.time:''));
+return null;}
+function nextCard(){const x=nextUp();if(!x)return'';
+return'<section class="next">'+(x.cov||'')+'<button class="next-m" data-act="'+x.act+'" data-id="'+esc(x.id)+'"><span class="next-k">'+esc(x.k)+'</span><b>'+esc(x.title)+'</b>'+(x.sub?'<span>'+esc(x.sub)+'</span>':'')+'</button>'+(x.btn||CHEV)+'</section>';}
+
+/* ================= 8.1 · Rythme de publication ================= */
+HOME_BLOCKS.rythme={label:'Rythme de publication',roles:['admin','assistant']};
+function blkRythme(){
+const t=today(),by={};allPubs().forEach(e=>{(by[e.date]=by[e.date]||[]).push(e);});
+let run=0,best=0,bestAt='',empty=0,c='';
+for(let i=0;i<14;i++){const d=addDays(t,i),L=by[d]||[];if(L.length)run=0;else{run++;empty++;if(run>best){best=run;bestAt=d;}}
+c+='<button class="ry'+(L.length?'':' no')+(i?'':' now')+'" data-act="day-open" data-date="'+d+'" aria-label="'+esc(fmtDay(d))+', '+(L.length?plural(L.length,'publication'):'rien de prévu, ajouter')+'"><span>'+DAYS[dow(d)]+'.</span><b>'+pd(d).getDate()+'</b><i>'+(L.length?[...new Set(L.map(e=>evPlat(e).color))].slice(0,3).map(k=>'<s style="--c:'+esc(k)+'"></s>').join(''):'+')+'</i></button>';}
+const a=addDays(bestAt||t,1-best);
+const msg=!empty?'Une publication chaque jour. Beau rythme.':empty===14?'Rien de prévu pour l\'instant. Touche un jour pour commencer.':best>1?'Plus long vide : du '+fmtShort(a)+' au '+fmtShort(bestAt).replace(/\.$/,'')+'. Touche un jour pour le remplir.':plural(empty,'jour')+' sans publication, jamais deux de suite.';
+return'<section class="panel"><div class="panel-h"><h2>Tes 14 prochains jours</h2></div><p class="muted flat">'+msg+'</p><div class="rys">'+c+'</div></section>';}
+
+/* ================= 8.1 · Au moment de publier ================= */
+let pubAt=null;
+function closePub(){const m=$('#pubm');if(!m||m.hidden)return;m.hidden=true;pubAt=null;v61Unlock();}
+function openPub(id,pid){const c=S.contents[id];if(!c)return;v61Modal('pubm','pub-panel','Publier',false,closePub);pubAt=[id,pid];renderPub();if(!pubAt)return;v61Open('pubm');$('#pub-panel').scrollTop=0;$('#pub-panel [data-act=pub-close]').focus({preventScroll:true});}
+function renderPub(){if(!pubAt)return;const c=S.contents[pubAt[0]];const p=c&&(c.publications||[]).find(x=>x.id===pubAt[1]);if(!p||p.done){closePub();return;}
+const a=S.accounts[p.accountId],pl=a?platOf(a.platform):NO_PLAT,u=composerUrl(a);const txt=[c.caption,c.hashtags].filter(Boolean).join('\n\n');const left=(c.checklist||[]).filter(x=>!x.done);const t=today();
+let h='<div class="peek-h"><div class="pk-t"><h2>'+(a?'Publier sur '+esc(pl.label):'Publier')+'</h2><span class="muted">'+(a?esc(a.handle)+', ':'')+(isValidDate(p.date)?esc(fmtDay(p.date))+(p.time?' à '+esc(p.time):''):'sans date')+'</span></div><button class="icon-btn" data-act="pub-close" aria-label="Fermer">'+ICON.x+'</button></div><div class="peek-b">';
+h+='<div class="pub-top">'+(thumb(c,'big')||platPin(pl,'lg'))+'<div><b>'+esc(titleOf(c))+'</b><span class="muted">'+esc(typeOf(c.type).label)+', '+esc(statusOf(c.status).label.toLowerCase())+'</span></div></div>';
+if(left.length)h+='<section class="pub-s"><h3>'+(left.length>1?'Il reste '+left.length+' points à vérifier':'Il reste un point à vérifier')+'</h3><ul>'+left.slice(0,6).map(x=>'<li>'+esc(x.text)+'</li>').join('')+'</ul></section>';
+h+='<section class="pub-s"><h3>Légende</h3>'+(txt?'<p id="pub-txt">'+esc(txt)+'</p><button class="btn small" data-act="pub-copy">'+ICON.copy+'Copier la légende</button>':'<p class="muted">Pas encore écrite.</p><button class="btn small need-projEdit" data-act="open" data-id="'+esc(c.id)+'">Écrire la légende</button>')+'</section>';
+if(u)h+='<a class="btn wide" href="'+esc(u)+'" target="_blank" rel="noopener" data-act="prep-pub" data-id="'+esc(c.id)+'">'+(txt?'Copier et ouvrir ':'Ouvrir ')+esc(pl.label)+'</a>';
+h+='<section class="pub-s need-calMove"><h3>Pas maintenant ?</h3><div class="card-f">'+(p.date<t?'<button class="btn small" data-act="pub-move" data-d="'+t+'">Aujourd\'hui</button>':'')+'<button class="btn small" data-act="pub-move" data-d="'+addDays(t,1)+'">Demain</button><button class="btn small" data-act="pub-move" data-d="'+addDays(t,7)+'">Dans une semaine</button></div></section>';
+h+='</div><div class="peek-f"><button class="btn primary need-projStatus" data-act="pub-done">'+ICON.check+'C\'est publié</button><button class="btn" data-act="peek" data-id="'+esc(c.id)+'">Voir la fiche</button></div>';
+morph($('#pub-panel'),h);}
+{const _r=render;render=function(){_r();if(pubAt)renderPub();};}
+/* Annuler une action */
+{const _m=markDone;markDone=function(id,pid,val){const b=S.contents[id]&&clone(S.contents[id]);_m(id,pid,val);const c=S.contents[id];
+if(b&&val!==false&&c&&(c.publications.find(p=>p.id===pid)||{}).done)toast('Marqué comme publié',()=>{Store.saveContent(b);logChange('content','update',id,titleOf(b),'Publication annulée',c);});};
+const _t=setTaskDone;setTaskDone=function(id,done){_t(id,done);const x=S.tasks[id];if(done&&x&&x.status==='done'&&!x.repeat)toast('Tâche terminée',()=>_t(id,false));};}
+
+/* ================= 8.1 · Recherche : récents et actions ================= */
+const REC_OF={peek:id=>S.contents[id]&&S.contents[id].status!=='idee'&&[titleOf(S.contents[id]),'Contenu'],'idea-open':id=>S.contents[id]&&S.contents[id].status==='idee'&&[titleOf(S.contents[id]),'Idée'],'rdv-open':id=>can('rdv')&&S.rdv[id]&&[S.rdv[id].title||'Rendez-vous',fmtShort(S.rdv[id].date)],
+'doc-open':id=>{const d=S.docs[id];return d&&can(d.kind==='devis'?'devis':'factures')&&[(d.kind==='devis'?'Devis ':'Facture ')+d.number,docClient(d)];},'prj-open':id=>S.projects[id]&&[prjTitle(S.projects[id]),'Projet'],'task-open':id=>tasksVisible().some(x=>x.id===id)&&[S.tasks[id].title,'Tâche'],'trip-open':id=>can('trips')&&S.trips[id]&&[tripTitle(S.trips[id]),'Déplacement']};
+const recKey=()=>'studio-tefi-recents-'+(ROLE||'');
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act][data-id]');if(!el||!ROLE)return;const a=el.dataset.act,id=el.dataset.id;if(!REC_OF[a]||!REC_OF[a](id))return;
+const L=(lsGet(recKey())||[]).filter(x=>!(x[0]===a&&x[1]===id));L.unshift([a,id]);lsSet(recKey(),L.slice(0,12));},true);
+{const _s=renderSearch;renderSearch=function(){const i=$('#gq'),b=$('#gq-box');if(!i||i.value.trim()||document.activeElement!==i&&!b.contains(document.activeElement))return _s();
+const L=(lsGet(recKey())||[]).map(x=>{const r=REC_OF[x[0]]&&REC_OF[x[0]](x[1]);return r?[x[0],x[1],r[0],r[1]]:null;}).filter(Boolean).slice(0,6);
+b.innerHTML=(L.length?'<section><h3>Ouverts récemment</h3>'+L.map(r=>'<button data-act="'+r[0]+'" data-id="'+esc(r[1])+'"><b>'+esc(r[2])+'</b><span>'+esc(r[3]||'')+'</span></button>').join('')+'</section>':'')+
+'<p class="gq-tip">Cherche un contenu, un client, un lieu, un hashtag… ou écris « nouveau » pour créer.'+(matchMedia('(hover:hover)').matches?' Raccourcis : / pour chercher, N pour ajouter.':'')+'</p>';b.hidden=false;i.setAttribute('aria-expanded','true');};
+const _g=searchGroups;searchGroups=function(q){const G=_g(q);const W=fold_(q).split(/\s+/).filter(Boolean);
+const A=addItems().filter(x=>{const s=fold_('nouveau nouvelle ajouter creer '+x[1]+' '+(x[2]||''));return W.every(w=>s.includes(w));}).map(x=>{const k=/data-kind="(\w+)"/.exec(x[3]||'');return[x[0]+(k?':'+k[1]:''),'',(/^(Idée|Facture|Tâche|Demande)/.test(x[1])?'Nouvelle ':/^Événement/.test(x[1])?'Nouvel ':'Nouveau ')+x[1].charAt(0).toLowerCase()+x[1].slice(1),x[2]||''];});
+if(A.length)G[/^(nouv|ajout|cree)/.test(W[0]||'')?'unshift':'push'](['Créer',A,A.length]);return G;};}
+window.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gq'&&!e.target.value.trim()){e.preventDefault();e.stopImmediatePropagation();return;}
+if(e.metaKey||e.ctrlKey||e.altKey||!ROLE||e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')||OV.length)return;
+if(e.key==='/'){e.preventDefault();$('#gq').focus();}else if(e.key==='n'||e.key==='N'){e.preventDefault();toggleAdd($('[data-act="add-menu"]'));}},true);
+
+/* ================= 8.1 · Retour arrière et position dans la page ================= */
+const OV=[];const SCR={};let histSkip=0;
+const isOv=x=>!x.hidden&&!(x.id==='peek'&&document.body.classList.contains('docked'));
+const ovList=()=>[...document.querySelectorAll('.peek,.sheet')];
+function syncOv(){const L=ovList().filter(isOv);for(let i=OV.length-1;i>=0;i--)if(!L.includes(OV[i]))OV.splice(i,1);L.forEach(x=>{if(!OV.includes(x))OV.push(x);});
+const st=history.state||{};if(OV.length&&!st.ov)history.pushState({v:S.ui.view,ov:1},'');else if(!OV.length&&st.ov&&!histSkip){histSkip++;history.back();}}
+const ovWatch=new MutationObserver(syncOv);ovWatch.observe(document.body,{subtree:true,childList:false,attributes:true,attributeFilter:['hidden']});
+function closeTop(){const x=OV[OV.length-1];if(!x)return;const b=[...x.querySelectorAll('[data-act$="-close"]')][0];if(b)b.click();}
+{const _g=go;go=function(v,x){const from=S.ui.view;SCR[from]=window.scrollY;const same=from===v;if(same&&!x&&window.scrollY>200){window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return;}
+_g(v,x);if(S.ui.view===from)return;const m=$('#main');m.classList.remove('swap');void m.offsetWidth;m.classList.add('swap');
+if((history.state||{}).ov)history.replaceState({v:S.ui.view},'');else history.pushState({v:S.ui.view},'');};}
+history.replaceState({v:S.ui.view},'');try{history.scrollRestoration='manual';}catch(e){}
+window.addEventListener('popstate',e=>{const st=e.state||{};if(histSkip){histSkip--;if(OV.length&&!st.ov)history.pushState({v:S.ui.view,ov:1},'');return;}
+if(OV.length){closeTop();setTimeout(syncOv,0);return;}
+if(!st.v||!VIEWS[st.v]||!ROLE||st.v===S.ui.view)return;SCR[S.ui.view]=window.scrollY;S.ui.view=st.v;render();window.scrollTo(0,SCR[st.v]||0);});
+
+/* ================= 8.1 · Gestes au doigt ================= */
+{let g=null;const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.addEventListener('touchstart',e=>{g=null;if(e.touches.length!==1||innerWidth>=900)return;const t=e.touches[0];
+const hd=e.target.closest('.peek .peek-h');if(hd&&!e.target.closest('input,button,select,textarea,a'))g={k:'sheet',p:hd.closest('.peek-panel'),x:t.clientX,y:t.clientY,d:0};
+else if(e.target.closest('.month')&&S.ui.view==='calendar'&&S.ui.calMode==='month')g={k:'cal',x:t.clientX,y:t.clientY};},{passive:true});
+document.addEventListener('touchmove',e=>{if(!g||g.k!=='sheet')return;g.d=Math.max(0,e.touches[0].clientY-g.y);g.p.style.transition='none';g.p.style.transform='translateY('+g.d+'px)';},{passive:true});
+const stop=e=>{const s=g;g=null;if(!s)return;const t=e.changedTouches&&e.changedTouches[0];
+if(s.k==='sheet'){s.p.style.transition=reduce()?'none':'transform .22s var(--ease)';if(s.d>90&&e.type==='touchend'){s.p.style.transform='translateY(100%)';setTimeout(()=>{const b=s.p.querySelector('.peek-h [data-act$="-close"]');if(b)b.click();s.p.style.transform=s.p.style.transition='';},reduce()?0:200);}else{s.p.style.transform='';setTimeout(()=>{s.p.style.transition='';},230);}}
+else if(t&&e.type==='touchend'){const dx=t.clientX-s.x,dy=t.clientY-s.y;if(Math.abs(dx)>70&&Math.abs(dy)<45){const b=document.querySelector('[data-act="'+(dx<0?'cal-next':'cal-prev')+'"]');if(b)setTimeout(()=>b.click(),0);}}};
+document.addEventListener('touchend',stop,{passive:true});document.addEventListener('touchcancel',stop,{passive:true});}
+
+/* ================= 8.1 · Taille du texte, hors ligne, mise à jour ================= */
+const LS_TXT='studio-tefi-texte';const TXT=[['1','Normal'],['1.1','Grand'],['1.2','Très grand']];
+const applyTxt=()=>{const v=lsGet(LS_TXT);document.documentElement.style.fontSize=v&&v!=='1'&&TXT.some(t=>t[0]===v)?(+v*100)+'%':'';};applyTxt();
+function txtBox(){const v=lsGet(LS_TXT)||'1';return'<div class="txt-box"><span>Taille du texte</span><div class="seg" role="group" aria-label="Taille du texte">'+TXT.map(t=>'<button type="button" data-act="txt" data-v="'+t[0]+'" aria-pressed="'+(v===t[0])+'">'+t[1]+'</button>').join('')+'</div></div>';}
+{const d=document.createElement('div');d.className='offb';d.setAttribute('role','status');d.hidden=true;document.body.appendChild(d);
+const f=()=>{d.hidden=navigator.onLine;d.textContent=navigator.onLine?'':S.mode==='supa'?'Hors ligne. Tes changements partiront au retour du réseau.':'Hors ligne.';};window.addEventListener('online',f);window.addEventListener('offline',f);f();}
+{const m=/[?&]v=([\d.]+)/.exec((document.querySelector('script[src*="app.js"]')||{}).src||'');
+if(m&&m[1]!==APP_VERSION)fetch('./index.html?maj='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(h=>{const k='studio-tefi-maj';const w=/app\.js\?v=([\d.]+)/.exec(h);if(!w)return;
+if(w[1]===APP_VERSION&&sessionStorage.getItem(k)!==APP_VERSION){sessionStorage.setItem(k,APP_VERSION);location.reload();}
+else if(w[1]!==APP_VERSION&&parseFloat(w[1])<parseFloat(APP_VERSION))setTimeout(()=>{if(isAdmin())toast('Mise à jour incomplète : remets aussi index.html sur GitHub.');},1500);}).catch(()=>{});}
+{const _h=handleV7Click;handleV7Click=function(a,el){
+if(a==='pub-go'){openPub(el.dataset.id,el.dataset.pid);if(dayAt)closeDay();return true;}
+if(a==='pub-close'){closePub();return true;}
+if(a==='pub-copy'){const c=S.contents[pubAt[0]];copyText([c.caption,c.hashtags].filter(Boolean).join('\n\n'),'Légende copiée',$('#pub-txt'));return true;}
+if(a==='pub-done'){const p=pubAt;closePub();markDone(p[0],p[1],true);return true;}
+if(a==='pub-move'){if(!can('calMove')){toast(DENIED);return true;}const p=pubAt,d=el.dataset.d,b=clone(S.contents[p[0]]);closePub();updateContent(p[0],c=>{const x=c.publications.find(y=>y.id===p[1]);if(x)x.date=d;},'Date de publication → '+fmtShort(d));toast('Déplacé au '+fmtDay(d),()=>{const c=S.contents[p[0]];Store.saveContent(b);logChange('content','update',p[0],titleOf(b),'Déplacement annulé',c);});return true;}
+if(a==='cover-del'&&draft){delete draft.cover;pending=true;flushSave();renderEditor();return true;}
+if(a==='txt'){lsSet(LS_TXT,el.dataset.v);applyTxt();render();return true;}
+if(pubAt&&(a==='peek'||a==='open')&&el.closest('#pubm'))closePub();
+return _h(a,el);};}
 let ptrDown=false;const deferredR=new Set();
 document.addEventListener('pointerdown',()=>{ptrDown=true;},true);
 const releasePtr=()=>{if(!ptrDown)return;ptrDown=false;setTimeout(()=>{const fs=[...deferredR];deferredR.clear();fs.forEach(f=>f());},0);};

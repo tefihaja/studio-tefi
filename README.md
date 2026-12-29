@@ -21,6 +21,14 @@ Pour retrouver tes données sur tous tes appareils, active la synchro GitHub dan
 - `supabase-setup.sql` a changé (tâches, demandes, signature) : relance-le une fois dans Supabase → SQL Editor → Run. Tes données ne sont pas touchées.
 - `studiotefi-v6.0.html` est l'archive en un seul fichier, comme les anciennes versions.
 
+## Version 8.1
+
+- Mets sur GitHub les 4 fichiers ensemble : `index.html`, `app.css`, `app.js` et `sw.js`. S'il en manque un, la barre du bas peut mal s'afficher.
+- `supabase-setup.sql` n'a pas changé. Les images des contenus sont réduites (320 px) et rangées avec le contenu.
+- La taille du texte et les éléments ouverts récemment restent sur chaque appareil.
+- La version précédente est gardée dans `versions/v8.0/`.
+- Ne mets pas en ligne le fichier `studio-tefi-sauvegarde-…json` : il contient tes vraies données.
+
 ## Version 8.0
 
 - Mets sur GitHub : `index.html`, `app.css`, `app.js` et `sw.js`. Le dossier `fonts/` ne sert plus : le site utilise la police de l'appareil.
