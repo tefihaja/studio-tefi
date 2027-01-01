@@ -39,8 +39,9 @@ function touch(){DV++;}
 function memo(key,fn){const e=MEMO.get(key);if(e&&e.dv===DV)return e.v;const v=fn();if(MEMO.size>300)MEMO.clear();MEMO.set(key,{dv:DV,v});return v;}
 let renderHidden=false;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderHidden){renderHidden=false;scheduleRender();}});
-const APP_VERSION='9.1';
+const APP_VERSION='9.2';
 const VERSIONS=[
+{v:'9.2',date:'2027-01-01',items:['Mail sur ordinateur : toute la liste reste accessible quand un mail est ouvert','Bouton « Fermer », clic à côté ou touche Échap pour revenir à la liste']},
 {v:'9.1',date:'2027-01-01',items:['Mail : le mail ouvert remonte en haut de la liste, et tu vois qui a écrit en dernier avec son résumé','Catégories (vidéo, musique, publicité…), filtres et tri','Bouton « Enlever », relance préparée par Claude, et uniquement les mails du dernier mois']},
 {v:'9.0',date:'2027-01-01',items:['Nouvel onglet Mail : les vraies propositions de ta boîte Gmail, y compris celles des 3 derniers mois sans réponse','Claude résume, te demande si ça vous intéresse et prépare la réponse, que tu envoies toi-même','Devis joint en PDF au mail, et ajout du client sur ton accord quand le contrat est validé']},
 {v:'8.3',date:'2026-12-29',items:['Une seule ligne par tâche : touche « Classer » pour choisir l\'étape, le sujet et la date','Notes : cases rondes à cocher, aperçu des vidéos YouTube et menu d\'export','Ouvertures, fermetures et changements d\'onglet plus fluides']},
@@ -4865,14 +4866,20 @@ if(!ML.st)return h+'<div class="loading">Chargement des mails…</div></div>';
 if(!ready)return h+mlSetup()+'</div>';
 const N=s=>ML.L.filter(x=>x.status===s),T=N(ML.tab),F=ready?mlFilter(T):'',x=mlCur(),L=T.filter(y=>y!==x&&(!ML.cat||mlCat(y)===ML.cat)).sort((a,b)=>ML.sort==='old'?mlAt(a)-mlAt(b):mlAt(b)-mlAt(a));
 h+=(ML.conf?mlConf():'')+(ML.old?'<p class="ml-run late-txt" role="alert">Le programme mail-google dans Supabase est à mettre à jour : enlever, catégories et dernier message en dépendent.</p>':'')+mlStatus()+'<div class="n-grid"><div class="n-list"><div class="seg ml-tabs" role="group" aria-label="Trier les mails">'+[['actif','À répondre'],['repondu','Répondus'],['ecarte','Écartés']].map(t=>'<button data-act="ml-tab" data-t="'+t[0]+'" aria-pressed="'+(ML.tab===t[0])+'">'+t[1]+(t[0]==='actif'&&N('actif').length?' <span class="n">'+N('actif').length+'</span>':'')+'</button>').join('')+'</div>'+
-(x?'<div class="ml-now"><p>'+mlNowL(x)+'</p><ul class="ni-l">'+mlItem(x)+'</ul></div>':'')+F+(L.length?mlRows(L):x?'':'<div class="empty"><b>'+(ML.tab==='actif'?(ML.run?'Claude lit tes mails':'Tout est répondu'):ML.tab==='repondu'?'Aucune réponse envoyée':'Aucun mail écarté')+'</b>'+(ML.tab==='actif'?(ML.run?'Les propositions s\'affichent ici au fur et à mesure.':'Les nouvelles propositions arriveront ici.'):'')+'</div>')+'</div>'+
+(x?'<div class="ml-now"><p><span>'+mlNowL(x)+'</span><button class="btn small" data-act="ml-close">Fermer</button></p><ul class="ni-l">'+mlItem(x)+'</ul></div>':'')+F+(L.length?mlRows(L):x?'':'<div class="empty"><b>'+(ML.tab==='actif'?(ML.run?'Claude lit tes mails':'Tout est répondu'):ML.tab==='repondu'?'Aucune réponse envoyée':'Aucun mail écarté')+'</b>'+(ML.tab==='actif'?(ML.run?'Les propositions s\'affichent ici au fur et à mesure.':'Les nouvelles propositions arriveront ici.'):'')+'</div>')+'</div>'+
 (x?mlDetail(x):'<div class="n-ed n-none"><p class="muted">Choisis un mail pour voir le résumé et la réponse.</p></div>')+'</div></div>';return h;}
 VIEWS.mail=viewMail;
 
 /* ---------- Actions ---------- */
-function mlOpen(id){if(!mlGet(id))return;mlBlur();mlAskClear();ML.open=id;ML.cl='';ML.clv=null;const x=mlCur();ML.tab=x.status;const D=mlDocs(id).filter(d=>['brouillon','envoye'].includes(d.status)&&docTotals(d).total>0);const d=mlD(x);if(!d.seen){d.seen=1;if(x.status==='actif'&&D.length)d.doc=D[D.length-1].id;}
+function mlOpen(id){if(!mlGet(id))return;if(!ML.open)ML.y=S.ui.view==='mail'?scrollY:0;mlBlur();mlAskClear();ML.open=id;ML.cl='';ML.clv=null;const x=mlCur();ML.tab=x.status;const D=mlDocs(id).filter(d=>['brouillon','envoye'].includes(d.status)&&docTotals(d).total>0);const d=mlD(x);if(!d.seen){d.seen=1;if(x.status==='actif'&&D.length)d.doc=D[D.length-1].id;}
 if(S.ui.view!=='mail')go('mail');else render();nMove();if(innerWidth>=900){const l=$('.mail .n-list');if(l)l.scrollTop=0;window.scrollTo({top:0,behavior:calm()?'auto':'smooth'});}if(innerWidth<900&&!(history.state||{}).m){history.pushState({v:'mail',m:id},'');window.scrollTo(0,0);}mlGrow();}
-function mlClose(q){mlFlush();ML.open='';render();if(!q)nMove(1);}
+function mlClose(q){mlFlush();ML.open='';render();if(!q)nMove(1);if(innerWidth>=900)window.scrollTo({top:ML.y||0,behavior:'auto'});}
+/* Sur ordinateur : cliquer à côté du mail, ou Échap, revient à la liste. Une sélection de texte qui finit dehors ne ferme rien. */
+const mlOut=t=>{const m=$('#main');return!!(t&&t.isConnected&&m&&(m.contains(t)||t.contains(m))&&!t.closest('.ml-ed,.ml-li,.ml-conf,button,a,input,select,textarea,label,summary'));};
+const mlWide=()=>S.ui.view==='mail'&&ML.open&&innerWidth>=900;let mlDown=false;
+document.addEventListener('pointerdown',e=>{mlDown=mlOut(e.target);},true);
+document.addEventListener('click',e=>{if(mlDown&&mlWide()&&mlOut(e.target)&&!document.querySelector('.n-more[open]'))mlClose();mlDown=false;},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&mlWide()&&!OV.length&&!document.querySelector('.n-more[open]')&&(!e.target.closest||!e.target.closest('input,select,textarea')))mlClose();});
 /* Sur iPhone, toucher un bouton laisse le champ actif : on le quitte pour que le nouveau texte s'affiche. */
 /* render() garde les champs remplis : on vide celui-ci pour qu'une question ne passe pas d'un mail à l'autre. */
 const mlAskClear=()=>{const i=$('#ml-ask');if(i)i.value='';};

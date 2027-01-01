@@ -859,7 +859,7 @@ body.docked #peek,body.docked #peek .peek-panel{transition:none}
 .ml-x{position:absolute;right:8px;bottom:8px;color:var(--muted);background:none}
 .ml-x:hover,.ml-x:focus-visible{color:var(--late);background:var(--fill)}
 .ml-now>p,.ml-nowb{margin:0;color:var(--accent);font-weight:600}
-.ml-now>p{padding:0 0 8px 4px}
+.ml-now>p{padding:0 0 8px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ml-now .ni-l{background:var(--accent-soft);box-shadow:0 0 0 2px var(--pri)}
 .ml-now .ni[aria-current]{background:none}
 .ml-now :is(.ml-s,time,.ml-m i:not(.ml-c):not(.late-txt)),.ml-now .ml-x{color:color-mix(in srgb,var(--muted) 72%,var(--fg))}
@@ -885,7 +885,6 @@ body.docked #peek,body.docked #peek .peek-panel{transition:none}
 .ml-ed .n-more a:hover{background:var(--fill)}
 @media (min-width:900px){
 .mail .n-grid{align-items:start}
-.mail.has .n-list{position:sticky;top:84px;max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain;padding:3px;margin:-3px}
 }
 @media (max-width:899px){
 .ml-nowb{display:block;margin-bottom:-14px}
