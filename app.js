@@ -39,8 +39,9 @@ function touch(){DV++;}
 function memo(key,fn){const e=MEMO.get(key);if(e&&e.dv===DV)return e.v;const v=fn();if(MEMO.size>300)MEMO.clear();MEMO.set(key,{dv:DV,v});return v;}
 let renderHidden=false;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderHidden){renderHidden=false;scheduleRender();}});
-const APP_VERSION='8.3';
+const APP_VERSION='9.0';
 const VERSIONS=[
+{v:'9.0',date:'2027-01-01',items:['Nouvel onglet Mail : les vraies propositions de ta boîte Gmail, y compris celles des 3 derniers mois sans réponse','Claude résume, te demande si ça vous intéresse et prépare la réponse, que tu envoies toi-même','Devis joint en PDF au mail, et ajout du client sur ton accord quand le contrat est validé']},
 {v:'8.3',date:'2026-12-29',items:['Une seule ligne par tâche : touche « Classer » pour choisir l\'étape, le sujet et la date','Notes : cases rondes à cocher, aperçu des vidéos YouTube et menu d\'export','Ouvertures, fermetures et changements d\'onglet plus fluides']},
 {v:'8.2',date:'2026-12-29',items:['Nouvel onglet Notes : texte, cases à cocher et liens TikTok, Instagram ou YouTube, privées tant que tu ne les envoies pas','Rapport PDF pour chaque contenu et chaque projet, avec sa description','Tâches classées par étape de production et par sujet : figurants, silhouettes, décors…']},
 {v:'8.1',date:'2026-12-29',items:['Résumé plus simple, avec la prochaine chose à faire','Tes 14 prochains jours et le bouton « Publier »','Une image par contenu, retour arrière, gestes au doigt et taille du texte']},
@@ -202,7 +203,7 @@ const S={contents:{},accounts:{},rdv:{},docs:{},media:{},deals:{},contacts:{},ta
 ui:Object.assign({calMode:'month',cursor:today(),selDay:today(),showProd:true,listMode:'board',search:'',ideaType:'concept',homeSel:'upcoming',showRdv:true,bizTab:'rdv',rdvFilter:''},savedUI)};
 S.ui.view='home';S.ui.bizTab='over';S.ui.cursor=today();S.ui.selDay=today();
 S.ui.filters=Object.assign({channel:'',platform:'',account:'',nature:'',type:'',theme:'',status:''},savedUI.filters||{});
-const VIEW_IDS=['home','networks','calendar','contents','projets','ideas','projection','business','settings','more','rapport','plans','notes'];
+const VIEW_IDS=['home','networks','calendar','contents','projets','ideas','projection','business','settings','more','rapport','plans','notes','mail'];
 let hashView=null;if(location.hash){const h=location.hash.slice(1);if(VIEW_IDS.includes(h))hashView=h;}
 if(hashView)S.ui.view=hashView;
 const saveUI=()=>{const u=Object.assign({},S.ui);delete u.view;lsSet(LS_UI,u);};
@@ -1014,10 +1015,10 @@ renderDoc();$('#docsheet').hidden=false;document.body.classList.add('locked');
 function closeDoc(save){if(save!==false&&docDraft)saveDoc(true);docDraft=null;docOrig=null;$('#docsheet').hidden=true;if(!draft&&!peekId)document.body.classList.remove('locked');}
 function saveDoc(silent){
 let d=clone(docDraft);if(!d)return null;
-const isNew=!S.docs[d.id];const blank=!d.lines.some(l=>l.label.trim()||+l.price)&&!d.companyId&&!d.subject;
+const isNew=!S.docs[d.id];const blank=!d.lines.some(l=>l.label.trim()||+l.price)&&(!!d.mailId||!d.companyId&&!d.subject);
 if(isNew&&blank)return null;
 if(d.status==='brouillon'||!d.profileSnap){const p=profOf(d.profileId);d.profileSnap=partySnap(p?Object.assign({},p,{label:p.name}):null);}
-if(d.status==='brouillon'||!d.clientSnap){d.clientSnap=partySnap(compOf(d.companyId));}
+if(d.status==='brouillon'||!d.clientSnap){d.clientSnap=partySnap(compOf(d.companyId)||d.prospect);}
 if(!isNew&&docOrig&&JSON.stringify(Object.assign({},d,{updatedAt:0}))===JSON.stringify(Object.assign({},docOrig,{updatedAt:0})))return d;
 if(d.signed&&d.signed.hash!==docHash(d)){d.signed=null;setTimeout(()=>toast('Le contenu a changé : la signature a été retirée. Il faudra signer à nouveau.'),0);}
 Store.save('docs',d);d=clone(S.docs[d.id]);
@@ -2775,7 +2776,7 @@ return it.sort((a,b)=>(prioRank(b.prio)-prioRank(a.prio))||((b.at||0)-(a.at||0))
 }
 function inboxRow(x){const p=prioOf(x.prio);
 return'<div class="row inbox-row"><button class="row-main" data-act="inbox-open-item" data-k="'+x.kind+'" data-id="'+esc(x.id)+'"><b>'+esc(x.label)+'</b><span class="row-meta">'+prioPill(x.prio,'task')+'<span>'+esc(x.sub)+'</span>'+(x.status==='envoyee'?'<span class="pill" style="--c:#3D7BD9">Nouvelle</span>':'')+'</span></button>'+
-'<div class="row-acts"><button class="btn small" data-act="inbox-treat" data-k="'+x.kind+'" data-id="'+esc(x.id)+'">'+(x.kind==='rep'||x.kind==='note'?'Lire':'Traiter')+'</button></div></div>';}
+'<div class="row-acts"><button class="btn small" data-act="inbox-treat" data-k="'+x.kind+'" data-id="'+esc(x.id)+'">'+(x.kind==='rep'||x.kind==='note'||x.kind==='mail'?'Lire':'Traiter')+'</button></div></div>';}
 function blkInbox(){const L=inboxItems();
 return'<section class="panel inbox-blk"><div class="panel-h"><h2>À traiter</h2><div class="row-acts"><span class="mono muted">'+L.length+'</span>'+(L.length>6?'<button class="btn ghost small" data-act="inbox-open">Tout voir</button>':'')+'</div></div>'+
 (L.length?'<div class="rows">'+L.slice(0,6).map(inboxRow).join('')+'</div>':'<p class="muted" style="margin:0">Rien n\'attend ta décision.</p>')+'</section>';}
@@ -2967,7 +2968,7 @@ if(fid){const el=document.getElementById(fid);if(el){el.focus({preventScroll:tru
 const nb=$('#board');if(nb)nb.scrollLeft=bl;
 const inHub=HUB.some(t=>t[0]===S.ui.view);const navCur=inHub?'contents':S.ui.view;
 const navB=[...document.querySelectorAll('.nav-btn[data-nav]')];const navEx=navB.some(b=>b.dataset.nav===S.ui.view&&b.getClientRects().length);
-navB.forEach(b=>{const v=b.dataset.nav;if(v===(navEx?S.ui.view:navCur)||(!navEx&&v==='more'&&['networks','settings','plans','rapport'].includes(navCur)))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+navB.forEach(b=>{const v=b.dataset.nav;if(v===(navEx?S.ui.view:navCur)||(!navEx&&v==='more'&&['networks','settings','plans','rapport','mail'].includes(navCur)))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 $('#cnt-contents').textContent=(hubCount('ideas')+hubCount('projection'))||'';$('#cnt-biz').textContent=(isAdmin()?pendingDocs().length:0)||'';
 $('#role-btn').innerHTML='<span><b>'+esc(isAdmin()?'Tefi':roleName(ROLE))+'</b><span>'+(S.mode==='supa'?'Se déconnecter':'Changer de vue')+'</span></span>';
 {const np=$('#nav-plans');const showP=ROLE==='assistant'||(isAdmin()&&!!settings().showAssistPlan);np.hidden=!showP;np.querySelector('.nav-plans-l').textContent=isAdmin()?'Tâches de '+roleName('assistant'):'Mes tâches';
@@ -4503,7 +4504,7 @@ function closeTop(){const x=OV[OV.length-1];if(!x)return;const b=[...x.querySele
 _g(v,x);if(S.ui.view===from)return;const m=$('#main');m.classList.remove('swap');void m.offsetWidth;m.classList.add('swap');
 if((history.state||{}).ov)history.replaceState({v:S.ui.view},'');else history.pushState({v:S.ui.view},'');};}
 history.replaceState({v:S.ui.view},'');try{history.scrollRestoration='manual';}catch(e){}
-window.addEventListener('popstate',e=>{const st=e.state||{};if(!histSkip&&!OV.length&&S.ui.view==='notes'&&st.v==='notes'){if(!st.n)nClose(e.hasUAVisualTransition);return;}if(histSkip){histSkip--;if(OV.length&&!st.ov)history.pushState({v:S.ui.view,ov:1},'');return;}
+window.addEventListener('popstate',e=>{const st=e.state||{};if(!histSkip&&!OV.length&&S.ui.view==='mail'&&st.v==='mail'){if(!st.m)mlClose(e.hasUAVisualTransition);return;}if(!histSkip&&!OV.length&&S.ui.view==='notes'&&st.v==='notes'){if(!st.n)nClose(e.hasUAVisualTransition);return;}if(histSkip){histSkip--;if(OV.length&&!st.ov)history.pushState({v:S.ui.view,ov:1},'');return;}
 if(OV.length){closeTop();setTimeout(syncOv,0);return;}
 if(!st.v||!VIEWS[st.v]||!ROLE||st.v===S.ui.view)return;SCR[S.ui.view]=window.scrollY;nFlush();nDraft=null;S.ui.noteId='';S.ui.view=st.v;render();window.scrollTo(0,SCR[st.v]||0);});
 
@@ -4758,6 +4759,182 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=docum
 if(a==='cls-open'){const t=el.dataset.t;CLS_OPEN=CLS_OPEN===t?'':t;(/^(ck|ckn)(:|$)/.test(t)?renderEditor:renderPrj)();return true;}
 if(/^note-(pdf|copy|share|idea)$/.test(a)){const d=el.closest('.n-more');if(d)d.open=false;}
 return _h(a,el);};}
+/* ================= 9.0 · Mail : les propositions, triées et préparées par Claude ================= */
+/* Le site ne lit jamais Gmail lui-même : tout passe par le programme « mail-google » dans Supabase, réservé à l'admin. */
+const ML={st:'',err:'',acc:{},manque:[],L:[],open:'',tab:'actif',d:{},busy:{},nonce:{},tous:{},text:{},cl:'',clv:null,run:false,done:0,first:false,conf:false,at:0,t:null};
+const mlGet=id=>ML.L.find(x=>x.id===id);const mlCur=()=>mlGet(ML.open);
+const mlDate=x=>{const d=ds(new Date(x.date||Date.now()));return d===today()?new Date(x.date).toTimeString().slice(0,5):d===addDays(today(),-1)?'Hier':fmtShort(d);};
+const mlName=x=>(x.fiche&&(x.fiche.entreprise||x.fiche.nom))||(x.de&&(x.de.nom||x.de.email))||'Inconnu';
+const mlTitle=x=>(x.fiche&&x.fiche.titre)||x.sujet||'(sans objet)';
+const mlTodo=()=>ML.L.filter(x=>x.status==='actif');
+const mlDocs=id=>docs().filter(d=>d.kind==='devis'&&d.mailId===id);
+const mlComp=x=>compOf(x.companyId)||companies().find(c=>c.email&&x.de&&[x.de.email,x.to].some(e=>e&&e.toLowerCase()===String(c.email).trim().toLowerCase()))||null;
+const mlOk=()=>isAdmin()&&(S.mode==='supa'||!!window.STUDIO_MAIL_API);
+async function mlApi(action,data){
+if(window.STUDIO_MAIL_API)return window.STUDIO_MAIL_API(action,data||{});
+const s=await Supa.sb.auth.getSession();const tk=s.data&&s.data.session&&s.data.session.access_token;if(!tk)throw Object.assign(new Error('Ta session a expiré. Reconnecte-toi.'),{code:'connexion'});
+let r;try{r=await fetch(SUPA_CFG.url.replace(/\/$/,'')+'/functions/v1/mail-google',{method:'POST',headers:{Authorization:'Bearer '+tk,apikey:SUPA_CFG.key,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action},data||{}))});}
+catch(e){throw Object.assign(new Error(navigator.onLine===false?'Tu es hors ligne.':'Le programme mail-google ne répond pas.'),{code:navigator.onLine===false?'reseau':'absent'});}
+const o=await r.json().catch(()=>null);
+if(r.status===404&&!(o&&'ok'in o))throw Object.assign(new Error('Le programme mail-google n\'est pas encore installé dans Supabase.'),{code:'absent'});
+if(r.status===401&&!(o&&o.code==='connexion'))throw Object.assign(new Error('Dans Supabase, ouvre la fonction mail-google et désactive « Verify JWT ».'),{code:'jwt'});
+if(!o||!o.ok)throw Object.assign(new Error((o&&o.message)||'Le programme mail-google a rencontré une erreur ('+r.status+').'),{code:(o&&o.code)||'erreur'});
+return o;}
+const mlShow=()=>{if(S.ui.view==='mail')render();else{renderBell();mlCount();}};
+function mlCount(){const n=$('#cnt-mail');if(n)n.textContent=isAdmin()?(mlTodo().length||''):'';}
+async function mlLoad(){if(!mlOk())return;try{const r=await mlApi('list');ML.acc=r.compte;ML.manque=r.manque||[];r.mails.forEach(x=>{const o=mlGet(x.id);if(o&&o.last!==x.last)delete ML.text[x.id];});ML.L=r.mails;ML.st='ok';ML.err='';if(ML.open&&!mlCur())ML.open='';}
+catch(e){ML.st=ML.L.length?'ok':'err';ML.err=e.message;ML.code=e.code;}ML.at=Date.now();mlShow();}
+async function mlSync(force){if(ML.run||!mlOk()||!ML.acc.connecte)return;ML.run=true;ML.err='';mlShow();
+try{for(;;){const r=await mlApi('sync',{force:!!force});if(r.done!=null){ML.done=r.done;ML.first=r.first;}if(r.busy||!r.more)break;await mlLoad();}ML.run=false;await mlLoad();}
+catch(e){ML.run=false;if(e.code==='deconnecte')ML.acc.connecte=false;ML.err=e.message;ML.code=e.code;mlShow();}}
+async function mlStart(){if(ML.t||!mlOk())return;ML.t=setInterval(()=>{if(!document.hidden&&mlOk()){if(ML.st==='ok')mlSync();}},5*60000);await mlLoad();
+if(ML.acc.connecte)mlSync();}
+function mlReset(){clearInterval(ML.t);Object.assign(ML,{t:null,st:'',L:[],acc:{},open:'',d:{},text:{}});}
+/* Retour de Google après « Connecter ma boîte » */
+const ML_BACK=(()=>{try{const u=new URL(location.href);const m=u.searchParams.get('mail');if(!m)return'';u.searchParams.delete('mail');history.replaceState(history.state,'',u.pathname+u.search+u.hash);return m;}catch(e){return'';}})();
+let mlBackDone=false;
+function mlAfterGoogle(){if(!ML_BACK||mlBackDone)return;mlBackDone=true;go('mail');
+setTimeout(()=>toast({ok:'Ta boîte est connectée. Claude cherche dans les 3 derniers mois.',refus:'Tu as refusé l\'accès : la boîte n\'est pas connectée.',cases:'Il faut cocher les deux cases chez Google : lire et envoyer. Recommence.',api:'Gmail API n\'est pas activée dans ton projet Google.'}[ML_BACK]||'La connexion à Google a échoué. Recommence.'),400);}
+
+/* ---------- Affichage ---------- */
+function mlItem(x){const s=x.status==='ecarte'?(x.raison||x.snippet||''):(x.fiche&&x.fiche.resume)||x.snippet||'';
+return'<li data-fk="ml-'+esc(x.id)+'"><button class="ni ml-i" data-act="ml-open" data-id="'+esc(x.id)+'"'+(ML.open===x.id?' aria-current="true"':'')+'><span class="ml-w"><b>'+esc(mlName(x))+'</b><time>'+esc(mlDate(x))+'</time></span><span class="ml-t">'+esc(mlTitle(x))+'</span><span class="ml-s">'+esc(s)+'</span></button></li>';}
+function mlSetup(){const c=ML.code;
+const txt=ML.manque.length?['Il manque une clé','Dans Supabase, Edge Functions, Secrets, ajoute : '+ML.manque.join(', ')+'.']:c==='absent'||c==='jwt'||c==='base'?['Dernière étape dans Supabase',ML.err]:ML.st==='err'?['Les mails ne s\'affichent pas',ML.err]:null;
+if(txt)return'<div class="empty"><b>'+esc(txt[0])+'</b>'+esc(txt[1])+'<br><button class="btn primary" data-act="ml-retry">Réessayer</button></div>';
+return'<div class="empty ml-hi"><b>'+(ML.acc.email?'Reconnecte ta boîte':'Connecte ta boîte Gmail')+'</b>Claude lit les mails des 3 derniers mois, garde les vraies propositions restées sans réponse et te prépare quoi répondre. Rien ne part sans toi.<br><button class="btn primary" data-act="ml-connect">Connecter ma boîte</button><p class="hint">Google te demande l\'accord pour lire et envoyer. Le texte des mails retenus est envoyé à Claude (Anthropic), qui le garde 30 jours.</p></div>';}
+function mlStatus(){if(ML.run)return'<p class="ml-run" role="status"><i class="ml-spin"></i>'+(ML.first||!ML.acc.vu?'Claude cherche dans les 3 derniers mois'+(ML.done?', '+plural(ML.done,'conversation')+' vue'+(ML.done>1?'s':''):'')+'. Laisse le site ouvert.':'Claude regarde les nouveaux mails.')+'</p>';
+if(ML.err)return'<p class="ml-run late-txt" role="alert">'+esc(ML.err)+' <button class="btn small" data-act="ml-sync">Réessayer</button></p>';return'';}
+const mlBtn=(a,l,x)=>'<button data-act="'+a+'"'+(x||'')+'>'+l+'</button>';
+function mlDevis(x){const D=mlDocs(x.id);const on=D.find(d=>d.id===(ML.d[x.id]||{}).doc);const free=docs().filter(d=>d.kind==='devis'&&d.mailId!==x.id&&d.status!=='refuse').sort((a,b)=>b.date<a.date?-1:1).slice(0,40);
+return'<section class="ml-b"><h3>Devis</h3>'+(D.length?'<div class="ml-docs">'+D.map(d=>{const t=docTotals(d).total,j=on&&on.id===d.id;return'<div class="ml-doc"><label><input type="checkbox" class="ck-box" data-mldoc="'+esc(d.id)+'"'+(j?' checked':'')+(t>0?'':' disabled')+'><span><b>'+esc(d.number)+'</b><span>'+(t>0?esc(money(t,d.currency))+(j?', joint en PDF':', non joint'):'Ajoute un prix pour le joindre')+'</span></span></label><button class="btn small" data-act="doc-open" data-id="'+esc(d.id)+'">Modifier</button></div>';}).join('')+'</div>':'')+
+'<div class="ml-row"><button class="btn'+(D.length?' small':'')+'" data-act="ml-devis">'+ICON.plus+(D.length?'Autre devis':'Créer un devis')+'</button>'+(free.length?'<select class="inp" id="ml-pick" data-mlpick="1" aria-label="Joindre un devis existant"><option value="">Choisir un devis existant</option>'+free.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.number+', '+docClient(d))+'</option>').join('')+'</select>':'')+'</div>'+
+(on&&(ML.d[x.id].t||'').trim()&&!(ML.d[x.id].t||'').includes(on.number)&&!/devis[^.]*joint|joint[^.]*devis/i.test(ML.d[x.id].t)?'<button class="btn small ghost" data-act="ml-say">Annoncer le devis dans la réponse</button>':'')+'</section>';}
+function mlClient(x){const c=mlComp(x);const f=x.fiche||{};
+if(ML.cl!==x.id)return'<section class="ml-b ml-line"><div><h3>Contrat</h3><p class="muted flat">'+(c?'Client : '+esc(c.label):'Pas encore dans tes clients.')+'</p></div><button class="btn" data-act="ml-win">Contrat validé</button></section>';
+const v=ML.clv;
+if(!v)return'<section class="ml-b"><h3>C\'est un nouveau client ?</h3><p class="muted flat">Contrat validé avec '+esc(mlName(x))+'. Rien n\'est ajouté sans ton accord.</p><div class="ml-row"><button class="btn primary" data-act="ml-cl-new">Oui, nouveau client</button>'+(companies().length?'<select class="inp" id="ml-cl" data-mlcl="1" aria-label="Choisir un client existant"><option value="">Non, il est déjà dans ma liste</option>'+companies().map(k=>'<option value="'+esc(k.id)+'">'+esc(k.label)+'</option>').join('')+'</select>':'')+'<button class="btn ghost" data-act="ml-cl-no">Plus tard</button></div></section>';
+const F=(k,l,t)=>'<label class="field"><span>'+l+'</span><input class="inp" id="mlc-'+k+'" data-mlc="'+k+'" type="'+(t||'text')+'" value="'+esc(v[k])+'" autocomplete="off"></label>';
+return'<section class="ml-b"><h3>Nouveau client</h3><p class="muted flat">Vérifie, puis ajoute-le.</p><form data-mlform="client" class="f-grid">'+F('label','Nom du client')+F('contact','Contact')+F('email','E-mail','email')+F('phone','Téléphone','tel')+'<div class="ml-row wide"><button class="btn primary" type="submit">Ajouter le client</button><button class="btn ghost" type="button" data-act="ml-cl-no">Annuler</button></div></form></section>';}
+function mlDetail(x){const f=x.fiche||{},d=mlD(x),B=ML.busy[x.id],open=x.status!=='ecarte';
+const row=(l,v)=>v?'<div><dt>'+l+'</dt><dd>'+esc(v)+'</dd></div>':'';
+let h='<div class="n-ed ml-ed"><div class="n-bar"><button class="back" data-act="ml-close">'+ICON.left+'Mail</button><span class="n-st">'+(x.status==='repondu'?(x.envoye?'Envoyé le '+fmtStamp(x.envoye):'Répondu'):x.status==='ecarte'?'Écarté':'')+'</span>'+
+'<details class="n-more" id="ml-more"><summary class="icon-btn" aria-label="Autres actions" title="Autres actions">'+MORE_ICO+'</summary><div>'+(x.status==='actif'?mlBtn('ml-st','Déjà répondu',' data-s="repondu"'):open?mlBtn('ml-st','Remettre à répondre',' data-s="actif"'):'')+(open?mlBtn('ml-st','Ce n\'est pas une proposition',' data-s="ecarte"'):mlBtn('ml-redo','C\'est une vraie proposition'))+'</div></details></div>'+
+'<div class="ml-head"><h2>'+esc(mlTitle(x))+'</h2><p><b>'+esc([f.nom||(x.de&&x.de.nom),f.entreprise].filter(Boolean).join(', ')||mlName(x))+'</b><span>'+esc((x.de&&x.de.email)||'')+'</span><span>'+esc('Reçu le '+fmtShort(ds(new Date(x.date))))+'</span></p></div>';
+if(!open)return h+'<p class="ml-sum">'+esc(x.raison||'Ce mail n\'est pas une proposition.')+'</p>'+mlFull(x)+'<div><button class="btn primary" data-act="ml-redo"'+(B?' disabled':'')+'>'+(B?'Claude relit le mail…':'C\'est une vraie proposition')+'</button></div></div>';
+h+='<p class="ml-sum">'+esc(f.resume||x.snippet||'')+'</p>';
+if((f.alertes||[]).length)h+='<div class="ml-warn" role="note"><b>Attention</b><ul>'+f.alertes.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul></div>';
+const facts=row('Demande',f.demande)+row('Dates',f.dates)+row('Budget',f.budget)+row('Il manque',(f.manque||[]).join(', '))+row('Pièces jointes',(x.pj||[]).length?x.pj.join(', ')+' (non lues par Claude)':'');if(facts)h+='<dl class="ml-f">'+facts+'</dl>';
+h+=mlFull(x);
+if(x.status==='repondu'&&x.envoi)h+='<section class="ml-b"><h3>Ta réponse</h3><p class="ml-sent">'+esc(x.envoi)+'</p>'+((x.joint||[]).length?'<p class="muted flat">Joint : '+esc(x.joint.join(', '))+'</p>':'')+'</section>';
+h+='<section class="ml-b"><h3>'+(x.status==='repondu'?'Écrire à nouveau':'Ça nous intéresse ?')+'</h3>'+(f.avis&&x.status==='actif'?'<p class="muted flat">L\'avis de Claude : '+esc(f.avis)+'</p>':'')+
+'<div class="seg ml-seg" role="group" aria-label="Ta décision">'+[['oui','Oui'],['preciser','À préciser'],['non','Non']].map(c=>'<button data-act="ml-choix" data-c="'+c[0]+'" aria-pressed="'+(d.c===c[0])+'"'+(B?' disabled':'')+'>'+c[1]+'</button>').join('')+'</div>';
+if(B==='draft')h+='<p class="ml-run" role="status"><i class="ml-spin"></i>Claude écrit…</p>';
+h+=(d.r?'<p class="ml-say"><b>Claude</b>'+esc(d.r)+'</p>':'')+
+'<label class="sr" for="ml-txt">Ta réponse</label><textarea class="inp ml-txt" id="ml-txt" data-mltxt="1" placeholder="Choisis Oui, À préciser ou Non : Claude te propose la réponse. Tu peux aussi l\'écrire toi-même."'+(B?' readonly':'')+'>'+esc(d.t)+'</textarea>'+
+'<form class="link-line" data-mlform="ask"><input class="inp" id="ml-ask" data-mlask="1" value="'+esc(d.q)+'" placeholder="Demande à Claude : plus court, en anglais…" aria-label="Demander à Claude" autocomplete="off"><button class="btn" type="submit"'+(B?' disabled':'')+'>Demander</button></form></section>';
+h+=mlDevis(x);
+if((x.cc||[]).length)h+='<label class="ml-cc"><input type="checkbox" class="ck-box" data-mlcc="1"'+(ML.tous[x.id]?' checked':'')+'><span>Mettre aussi en copie : '+esc(x.cc.join(', '))+'</span></label>';
+const dj=d.doc&&S.docs[d.doc];
+h+='<div class="ml-go"><p class="muted flat">À '+esc(x.to||'')+(dj?', avec le devis '+esc(dj.number):'')+'</p><button class="btn primary" data-act="ml-send" data-confirm="Confirmer l\'envoi"'+(d.t.trim()&&!B?'':' disabled')+'>'+(B==='send'?'Envoi…':'Envoyer')+'</button></div>';
+return h+mlClient(x)+'</div>';}
+const mlFull=x=>'<details class="fold ml-full" id="mlf-'+esc(x.id)+'" data-mlfull="'+esc(x.id)+'"><summary>Lire le mail</summary><div class="ml-body">'+(ML.text[x.id]?esc(ML.text[x.id]):'Chargement…')+'</div></details>';
+function mlD(x){return ML.d[x.id]||(ML.d[x.id]={t:x.brouillon||'',c:x.choix||'',r:(x.chat&&x.chat.length&&x.chat[x.chat.length-1].r)||'',q:'',doc:''});}
+function mlConf(){const a=ML.acc;return'<section class="panel ml-conf"><div class="panel-h"><h2>Réglages du mail</h2><button class="btn small" data-act="ml-conf">Fermer</button></div><p class="flat">Boîte connectée : <b>'+esc(a.email)+'</b></p><label class="field"><span>Tes consignes pour Claude</span><textarea class="inp" id="ml-rules" rows="5" placeholder="Ex. : signe « Tefi, Studio Tefi ». Refuse les jeux d\'argent. Demande toujours le lieu et la date du tournage.">'+esc(ML.rules!=null?ML.rules:a.consignes)+'</textarea></label><div class="ml-row"><button class="btn primary" data-act="ml-rules">Enregistrer</button><button class="btn danger" data-act="ml-off" data-confirm="Confirmer : débrancher">Débrancher ma boîte</button></div><p class="hint flat">Débrancher efface d\'ici la liste et les brouillons. Gmail ne change pas.</p></section>';}
+function viewMail(){const ready=ML.st==='ok'&&ML.acc.connecte&&!ML.manque.length;
+let h='<div class="wrap notes mail'+(ready&&mlCur()?' has':'')+'"><div class="head"><div><h1>Mail</h1></div>'+(ready?'<div class="card-f"><button class="btn" data-act="ml-conf" aria-expanded="'+ML.conf+'">Réglages</button><button class="btn primary" data-act="ml-sync"'+(ML.run?' disabled':'')+'>Actualiser</button></div>':'')+'</div>';
+if(!mlOk())return h+'<div class="empty"><b>Disponible avec ton compte en ligne</b>Connecte-toi à ton compte pour voir tes mails.</div></div>';
+if(!ML.st)return h+'<div class="loading">Chargement des mails…</div></div>';
+if(!ready)return h+mlSetup()+'</div>';
+const N=s=>ML.L.filter(x=>x.status===s),L=N(ML.tab).sort((a,b)=>b.date-a.date),x=mlCur();
+h+=(ML.conf?mlConf():'')+mlStatus()+'<div class="n-grid"><div class="n-list"><div class="seg ml-tabs" role="group" aria-label="Trier les mails">'+[['actif','À répondre'],['repondu','Répondus'],['ecarte','Écartés']].map(t=>'<button data-act="ml-tab" data-t="'+t[0]+'" aria-pressed="'+(ML.tab===t[0])+'">'+t[1]+(t[0]==='actif'&&N('actif').length?' <span class="n">'+N('actif').length+'</span>':'')+'</button>').join('')+'</div>'+
+(L.length?'<ul class="ni-l">'+L.map(mlItem).join('')+'</ul>':'<div class="empty"><b>'+(ML.tab==='actif'?(ML.run?'Claude lit tes mails':'Tout est répondu'):ML.tab==='repondu'?'Aucune réponse envoyée':'Aucun mail écarté')+'</b>'+(ML.tab==='actif'?(ML.run?'Les propositions s\'affichent ici au fur et à mesure.':'Les nouvelles propositions arriveront ici.'):'')+'</div>')+'</div>'+
+(x?mlDetail(x):'<div class="n-ed n-none"><p class="muted">Choisis un mail pour voir le résumé et la réponse.</p></div>')+'</div></div>';return h;}
+VIEWS.mail=viewMail;
+
+/* ---------- Actions ---------- */
+function mlOpen(id){if(!mlGet(id))return;mlBlur();mlAskClear();ML.open=id;ML.cl='';ML.clv=null;const x=mlCur();ML.tab=x.status;const D=mlDocs(id).filter(d=>['brouillon','envoye'].includes(d.status)&&docTotals(d).total>0);const d=mlD(x);if(!d.seen){d.seen=1;if(x.status==='actif'&&D.length)d.doc=D[D.length-1].id;}
+if(S.ui.view!=='mail')go('mail');else render();nMove();if(innerWidth<900&&!(history.state||{}).m){history.pushState({v:'mail',m:id},'');window.scrollTo(0,0);}mlGrow();}
+function mlClose(q){mlFlush();ML.open='';render();if(!q)nMove(1);}
+/* Sur iPhone, toucher un bouton laisse le champ actif : on le quitte pour que le nouveau texte s'affiche. */
+/* render() garde les champs remplis : on vide celui-ci pour qu'une question ne passe pas d'un mail à l'autre. */
+const mlAskClear=()=>{const i=$('#ml-ask');if(i)i.value='';};
+const mlBlur=()=>{const a=document.activeElement;if(a&&/^ml-(txt|ask)$/.test(a.id))a.blur();};
+const mlGrow=()=>{const t=$('#ml-txt');if(t&&!CSS.supports('field-sizing','content')){t.style.height='auto';t.style.height=t.scrollHeight+4+'px';}};
+let mlT=null,mlTid='';
+function mlFlush(){if(!mlTid)return;clearTimeout(mlT);const id=mlTid;mlTid='';const x=mlGet(id),d=ML.d[id];if(!x||!d)return;x.brouillon=d.t;mlApi('save',{id,brouillon:d.t}).catch(()=>{});}
+function mlTouch(id){if(mlTid&&mlTid!==id)mlFlush();mlTid=id;clearTimeout(mlT);mlT=setTimeout(mlFlush,1200);}
+async function mlAsk(x,choix,demande){const d=mlD(x);if(ML.busy[x.id])return;mlBlur();clearTimeout(mlT);mlTid='';const old=d.c;if(choix)d.c=choix;ML.busy[x.id]='draft';render();
+const doc=d.doc&&S.docs[d.doc];
+try{const r=await mlApi('draft',{id:x.id,choix:d.c,demande:demande||'',brouillon:choix&&!demande?'':d.t,devis:doc?{numero:doc.number}:null});d.t=r.brouillon;d.r=r.chat.length?r.chat[r.chat.length-1].r:'';d.q='';Object.assign(mlGet(x.id)||x,{brouillon:r.brouillon,choix:r.choix,chat:r.chat});}
+catch(e){d.c=old;toast(e.message);}
+delete ML.busy[x.id];if(S.ui.view==='mail'){if(ML.open===x.id)mlAskClear();render();mlGrow();}}
+const mlB64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]||'');f.onerror=no;f.readAsDataURL(b);});
+/* Le même PDF que « Exporter en PDF », signé si le devis l'est. */
+async function docPdfFile(id){syncCurrencies();const d=S.docs[id];if(sigValid(d)){const b=await signedPdfBlob(d);if(b)return{blob:b,filename:'Devis-'+String(d.number).replace(/[^\w.-]+/g,'_')+'-signe.pdf'};}return buildDocPdf(d,null);}
+async function mlSend(x){const d=mlD(x),id=x.id;if(ML.busy[id]||!d.t.trim())return;const doc=d.doc&&S.docs[d.doc];ML.busy[id]='send';clearTimeout(mlT);mlTid='';render();
+try{const files=[];if(doc){if(!(docTotals(doc).total>0))throw new Error('Le devis '+doc.number+' est vide. Ajoute un prix ou décoche-le.');const p=await docPdfFile(doc.id);files.push({nom:p.filename,b64:await mlB64(p.blob)});}
+ML.nonce[id]=ML.nonce[id]||uid()+uid();
+await mlApi('send',{id,texte:d.t,a:x.to,tous:!!ML.tous[id],fichiers:files,nonce:ML.nonce[id]});delete ML.nonce[id];x=mlGet(id)||x;
+Object.assign(x,{status:'repondu',envoye:Date.now(),envoi:d.t.trim(),joint:files.map(f=>f.nom),brouillon:'',chat:[],choix:''});delete ML.d[id];mlD(x).seen=1;
+if(doc&&S.docs[doc.id]&&S.docs[doc.id].status==='brouillon')mlDocSt(doc.id,'envoye');
+if(ML.open===id)ML.tab='repondu';toast('Réponse envoyée à '+x.to);}
+catch(e){toast(e.message||'Envoi impossible.');}
+delete ML.busy[id];mlShow();}
+function mlDocSt(id,st){const b=S.docs[id];if(!b||b.status===st)return;const c=clone(b);if(!c.profileSnap){const p=profOf(c.profileId);c.profileSnap=partySnap(p?Object.assign({},p,{label:p.name}):null);}c.status=st;c.pendingStatus=null;Store.save('docs',c);logChange('doc','update',id,'Devis '+c.number,'Statut : '+statusLabel('devis',st),b);}
+function mlLink(x,cid){x.companyId=cid;if(x.status)mlApi('client',{id:x.id,companyId:cid}).catch(e=>toast(e.message));
+mlDocs(x.id).forEach(b=>{if(b.companyId)return;const c=clone(b);c.companyId=cid;if(!c.signed)c.clientSnap=partySnap(compOf(cid));Store.save('docs',c);});}
+function addClient(v){const c={id:'k'+uid(),label:v.label.trim(),color:['#0068D6','#C2416B','#0E7490','#7A4FBF','#A65A00','#2F7D4F'][companies().length%6],country:v.country||'',contact:v.contact.trim(),email:v.email.trim(),phone:v.phone.trim()};updateSettings(s=>{s.companies=(s.companies||[]).concat([c]);},'Client ajouté : '+c.label);return c.id;}
+document.addEventListener('input',e=>{const s=e.target.dataset;if(!s)return;const x=mlCur();
+if(s.mltxt&&x){const d=mlD(x);d.t=e.target.value;mlTouch(x.id);mlGrow();const b=document.querySelector('[data-act=ml-send]');if(b)b.disabled=!d.t.trim()||!!ML.busy[x.id];}
+else if(s.mlask&&x)mlD(x).q=e.target.value;else if(s.mlc&&ML.clv)ML.clv[s.mlc]=e.target.value;else if(e.target.id==='ml-rules')ML.rules=e.target.value;});
+document.addEventListener('change',e=>{const s=e.target.dataset;if(!s)return;const x=mlCur();if(!x)return;
+if(s.mldoc){mlD(x).doc=e.target.checked?s.mldoc:'';render();}
+else if(s.mlcc)ML.tous[x.id]=e.target.checked;
+else if(s.mlpick&&e.target.value){const b=S.docs[e.target.value];if(!b)return;const c=clone(b);c.mailId=x.id;Store.save('docs',c);if(docTotals(c).total>0)mlD(x).doc=c.id;else toast('Ce devis est vide : ajoute un prix pour le joindre.');render();}
+else if(s.mlcl&&e.target.value){mlLink(x,e.target.value);ML.cl='';toast('Relié à '+(compOf(x.companyId)||{}).label);render();}});
+document.addEventListener('submit',e=>{const k=e.target.dataset.mlform;if(!k)return;e.preventDefault();e.stopImmediatePropagation();const x=mlCur();if(!x)return;
+if(k==='ask'){const d=mlD(x);if(!d.q.trim()){$('#ml-ask').focus();return;}mlAsk(x,'',d.q.trim());}
+else{const v=ML.clv;if(!v||!v.label.trim()){toast('Écris le nom du client.');return;}mlLink(x,addClient(v));ML.cl='';ML.clv=null;toast('« '+v.label.trim()+' » ajouté à tes clients');render();}},true);
+document.addEventListener('toggle',e=>{const id=e.target.dataset&&e.target.dataset.mlfull;if(!id||!e.target.open||ML.text[id]||ML.busy['t'+id])return;ML.busy['t'+id]=1;mlApi('text',{id}).then(r=>{ML.text[id]=(r.text||'Ce mail est vide.')+(r.tronque?'\n\n[La suite est dans Gmail.]':'');}).catch(er=>{toast(er.message);e.target.open=false;}).then(()=>{delete ML.busy['t'+id];if(ML.open===id)render();});},true);
+document.addEventListener('click',e=>{const d=document.querySelector('#ml-more[open]');if(d&&!d.contains(e.target))d.open=false;});
+['pagehide','visibilitychange'].forEach(t=>addEventListener(t,()=>{if(t==='pagehide'||document.hidden)mlFlush();},true));
+{const _r=render;render=function(){if(S.ui.view==='mail'&&ROLE&&!isAdmin())S.ui.view='home';const o=_r();mlCount();
+if(mlOk()&&S.loaded){if(!ML.t)setTimeout(mlStart,0);mlAfterGoogle();}else if(ML.t)mlReset();return o;};
+const _g=go;go=function(v,x){if(v==='mail'&&!isAdmin()){toast('Réservé à la vue admin.');return;}if(v!=='mail'){mlFlush();ML.open='';}_g(v,x);};
+const _i=inboxItems;inboxItems=function(){const L=_i(),n=isAdmin()?mlTodo().length:0;return n?L.concat([{key:'mail:'+mlTodo().map(x=>x.id).join(),kind:'mail',id:'m',label:plural(n,'proposition')+' à lire dans Mail',sub:mlName(mlTodo()[0])+(n>1?' et '+(n-1)+' autre'+(n>2?'s':''):''),prio:'p3',at:mlTodo()[0].date||0}]):L;};
+const _t=treatItem;treatItem=function(k,id){if(k==='mail'){closeInbox();ML.tab='actif';go('mail');return;}_t(k,id);};
+const _m=viewMore;viewMore=function(){const h=_m();return isAdmin()?h.replace('<nav class="set-nav">','<nav class="set-nav"><button data-nav="mail"><span>Mail</span>'+(mlTodo().length?'<span class="row-end">'+mlTodo().length+'</span>':'')+CHEV+'</button>'):h;};VIEWS.more=viewMore;
+const _s=searchGroups;searchGroups=function(q){const G=_s(q);if(!isAdmin())return G;const W=fold_(q).split(/\s+/).filter(Boolean);const L=ML.L.filter(x=>x.status!=='ecarte').filter(x=>{const s=fold_([mlName(x),mlTitle(x),x.sujet,x.de&&x.de.email,x.fiche&&x.fiche.nom].join(' '));return W.every(w=>s.includes(w));}).map(x=>['ml-open',x.id,mlTitle(x),mlName(x)]);if(L.length)G.push(['Mail',L.slice(0,6),L.length]);return G;};
+const _d=renderDoc;renderDoc=function(){_d();const p=docDraft&&docDraft.prospect,w=$('#dc-client');if(!w||!p||docDraft.companyId||!isAdmin())return;const won=docDraft.status==='accepte';
+w.options[0].textContent=p.name+' (pas encore client)';const sec=w.closest('.ed-sec');if(sec&&!sec.querySelector('.ml-ask'))sec.insertAdjacentHTML('beforeend','<div class="ml-ask"><p class="flat"><b>'+(won?'Contrat validé. C\'est un nouveau client ?':esc(p.name)+' n\'est pas dans tes clients.')+'</b><br><span class="muted">'+(won?'S\'il existe déjà, choisis-le dans « Client ».':'Son nom est quand même sur le devis.')+'</span></p><button class="btn'+(won?' primary':'')+'" data-act="ml-doc-cl">'+(won?'Oui, l\'ajouter':'Ajouter aux clients')+'</button></div>');};
+const _h=handleV7Click;handleV7Click=function(a,el){
+if(!a.startsWith('ml-'))return _h(a,el);if(!isAdmin()){toast('Réservé à la vue admin.');return true;}
+const m=el.closest('.n-more');if(m)m.open=false;
+if(a==='ml-open'){mlOpen(el.dataset.id);return true;}
+if(a==='ml-close'){if((history.state||{}).m)history.back();else mlClose();return true;}
+if(a==='ml-tab'){ML.tab=el.dataset.t;mlFlush();ML.open='';render();return true;}
+if(a==='ml-sync'){mlSync(true);return true;}
+if(a==='ml-retry'){ML.st='';render();mlLoad().then(()=>mlSync());return true;}
+if(a==='ml-conf'){ML.conf=!ML.conf;ML.rules=null;render();return true;}
+if(a==='ml-connect'){mlApi('connect',{back:location.origin+location.pathname}).then(r=>{if(!/^https:\/\/accounts\.google\.com\//.test(r.url))throw new Error('Adresse Google inattendue.');location.href=r.url;}).catch(e=>toast(e.message));return true;}
+if(a==='ml-rules'){const t=$('#ml-rules').value;mlApi('rules',{texte:t}).then(()=>{ML.acc.consignes=t;ML.rules=null;ML.conf=false;render();toast('Consignes enregistrées');}).catch(e=>toast(e.message));return true;}
+if(a==='ml-off'){mlApi('disconnect').then(()=>{ML.conf=false;ML.L=[];ML.acc={};ML.d={};ML.text={};ML.open='';render();toast('Boîte débranchée');}).catch(e=>toast(e.message));return true;}
+if(a==='ml-doc-cl'){const p=docDraft&&docDraft.prospect;if(!p)return true;const cid=addClient({label:p.name,contact:p.contact||'',email:p.email||'',phone:p.phone||''});docDraft.companyId=cid;saveDoc(true);const x=mlGet(docDraft.mailId);if(x)mlLink(x,cid);renderDoc();toast('« '+p.name+' » ajouté à tes clients');return true;}
+const x=mlCur();if(!x)return true;const d=mlD(x);
+if(a==='ml-choix'){const c=el.dataset.c;mlAsk(x,c);return true;}
+if(a==='ml-say'){mlAsk(x,'','Annonce le devis joint dans la réponse, sans changer le reste.');return true;}
+if(a==='ml-send'){mlSend(x);return true;}
+if(a==='ml-st'){const s=el.dataset.s,old=x.status;const set=v=>{x.status=v;mlApi('status',{id:x.id,status:v}).catch(e=>{toast(e.message);mlLoad();});mlShow();};if(innerWidth<900&&(history.state||{}).m)history.back();ML.open='';set(s);toast(s==='ecarte'?'Mail écarté':s==='repondu'?'Classé dans Répondus':'Remis dans À répondre',()=>set(old));return true;}
+if(a==='ml-redo'){ML.busy[x.id]='redo';render();mlApi('reprendre',{id:x.id}).then(r=>{Object.assign(x,r.mail);delete ML.d[x.id];ML.tab='actif';}).catch(e=>toast(e.message)).then(()=>{delete ML.busy[x.id];mlShow();});return true;}
+if(a==='ml-devis'){const c=mlComp(x),f=x.fiche||{};openDoc(null,{kind:'devis',companyId:c?c.id:''});if(!docDraft||docDraft.kind!=='devis')return true;
+docDraft.mailId=x.id;docDraft.subject=f.demande?f.demande.slice(0,120):mlTitle(x);if(!c)docDraft.prospect={name:f.entreprise||f.nom||(x.de&&x.de.nom)||x.to,contact:f.entreprise?f.nom||'':'',email:x.to||'',phone:f.telephone||''};renderDoc();return true;}
+if(a==='ml-win'){mlDocs(x.id).filter(b=>b.id===d.doc||mlDocs(x.id).length===1).forEach(b=>mlDocSt(b.id,'accepte'));const c=mlComp(x);if(c){if(x.companyId!==c.id)mlLink(x,c.id);toast('Contrat validé avec '+c.label);render();}else{ML.cl=x.id;ML.clv=null;render();}return true;}
+if(a==='ml-cl-no'){if(ML.clv)ML.clv=null;else ML.cl='';render();return true;}
+if(a==='ml-cl-new'){const f=x.fiche||{};ML.clv={label:f.entreprise||f.nom||(x.de&&x.de.nom)||'',contact:f.entreprise?(f.nom||(x.de&&x.de.nom)||''):'',email:x.to||'',phone:f.telephone||''};render();$('#mlc-label').focus();return true;}
+return true;};
+/* Un devis créé depuis un mail et enregistré avec un prix est joint tout de suite. */
+const _v=saveDoc;saveDoc=function(q){const fresh=docDraft&&docDraft.mailId&&!S.docs[docDraft.id];const r=_v(q);if(fresh&&r&&docTotals(r).total>0&&mlGet(r.mailId)){mlD(mlGet(r.mailId)).doc=r.id;}return r;};}
 let ptrDown=false;const deferredR=new Set();
 document.addEventListener('pointerdown',()=>{ptrDown=true;},true);
 const releasePtr=()=>{if(!ptrDown)return;ptrDown=false;setTimeout(()=>{const fs=[...deferredR];deferredR.clear();fs.forEach(f=>f());},0);};
