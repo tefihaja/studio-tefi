@@ -39,8 +39,9 @@ function touch(){DV++;}
 function memo(key,fn){const e=MEMO.get(key);if(e&&e.dv===DV)return e.v;const v=fn();if(MEMO.size>300)MEMO.clear();MEMO.set(key,{dv:DV,v});return v;}
 let renderHidden=false;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderHidden){renderHidden=false;scheduleRender();}});
-const APP_VERSION='9.0';
+const APP_VERSION='9.1';
 const VERSIONS=[
+{v:'9.1',date:'2027-01-01',items:['Mail : le mail ouvert remonte en haut de la liste, et tu vois qui a écrit en dernier avec son résumé','Catégories (vidéo, musique, publicité…), filtres et tri','Bouton « Enlever », relance préparée par Claude, et uniquement les mails du dernier mois']},
 {v:'9.0',date:'2027-01-01',items:['Nouvel onglet Mail : les vraies propositions de ta boîte Gmail, y compris celles des 3 derniers mois sans réponse','Claude résume, te demande si ça vous intéresse et prépare la réponse, que tu envoies toi-même','Devis joint en PDF au mail, et ajout du client sur ton accord quand le contrat est validé']},
 {v:'8.3',date:'2026-12-29',items:['Une seule ligne par tâche : touche « Classer » pour choisir l\'étape, le sujet et la date','Notes : cases rondes à cocher, aperçu des vidéos YouTube et menu d\'export','Ouvertures, fermetures et changements d\'onglet plus fluides']},
 {v:'8.2',date:'2026-12-29',items:['Nouvel onglet Notes : texte, cases à cocher et liens TikTok, Instagram ou YouTube, privées tant que tu ne les envoies pas','Rapport PDF pour chaque contenu et chaque projet, avec sa description','Tâches classées par étape de production et par sujet : figurants, silhouettes, décors…']},
@@ -4761,11 +4762,19 @@ if(/^note-(pdf|copy|share|idea)$/.test(a)){const d=el.closest('.n-more');if(d)d.
 return _h(a,el);};}
 /* ================= 9.0 · Mail : les propositions, triées et préparées par Claude ================= */
 /* Le site ne lit jamais Gmail lui-même : tout passe par le programme « mail-google » dans Supabase, réservé à l'admin. */
-const ML={st:'',err:'',acc:{},manque:[],L:[],open:'',tab:'actif',d:{},busy:{},nonce:{},tous:{},text:{},cl:'',clv:null,run:false,done:0,first:false,conf:false,at:0,t:null};
+const ML_CAT=[['video','Vidéo'],['musique','Musique'],['pub','Publicité'],['evenement','Événement'],['photo','Photo'],['media','Presse et médias'],['autre','Autre']];
+const ML={gone:{},cat:'',sort:'new',old:false,st:'',err:'',acc:{},manque:[],L:[],open:'',tab:'actif',d:{},busy:{},nonce:{},tous:{},text:{},cl:'',clv:null,run:false,done:0,first:false,conf:false,at:0,t:null};
 const mlGet=id=>ML.L.find(x=>x.id===id);const mlCur=()=>mlGet(ML.open);
-const mlDate=x=>{const d=ds(new Date(x.date||Date.now()));return d===today()?new Date(x.date).toTimeString().slice(0,5):d===addDays(today(),-1)?'Hier':fmtShort(d);};
+const mlDate=x=>{const t=mlAt(x)||Date.now(),d=ds(new Date(t));return d===today()?new Date(t).toTimeString().slice(0,5):d===addDays(today(),-1)?'Hier':fmtShort(d);};
 const mlName=x=>(x.fiche&&(x.fiche.entreprise||x.fiche.nom))||(x.de&&(x.de.nom||x.de.email))||'Inconnu';
 const mlTitle=x=>(x.fiche&&x.fiche.titre)||x.sujet||'(sans objet)';
+const mlCat=x=>x.cat||(x.fiche&&x.fiche.categorie)||'';const mlCatL=k=>(ML_CAT.find(c=>c[0]===k)||['','Autre'])[1];
+const mlAt=x=>x.lastDate||x.date||0;const mlDays=x=>Math.max(0,Math.round((new Date(today()+'T12:00')-new Date(ds(new Date(mlAt(x)))+'T12:00'))/864e5));
+const mlAgo=x=>{const n=mlDays(x);return n===0?'aujourd\'hui':n===1?'hier':'il y a '+n+' jours';};
+const mlWho=x=>(x.fiche&&x.fiche.nom)||(x.de&&x.de.nom)||mlName(x);
+/* Qui a parlé en dernier, et depuis quand */
+const mlWait=x=>{const n=mlDays(x);return x.lastMine?'Tu as écrit en dernier, '+mlAgo(x):x.status==='repondu'?'Classé répondu':n<1?'Attend ta réponse':'Attend ta réponse depuis '+(n===1?'hier':n+' jours');};
+const mlLast=x=>(x.fiche&&x.fiche.dernier)||(x.lastMine&&x.envoi)||(x.fiche&&x.fiche.resume)||x.snippet||'';
 const mlTodo=()=>ML.L.filter(x=>x.status==='actif');
 const mlDocs=id=>docs().filter(d=>d.kind==='devis'&&d.mailId===id);
 const mlComp=x=>compOf(x.companyId)||companies().find(c=>c.email&&x.de&&[x.de.email,x.to].some(e=>e&&e.toLowerCase()===String(c.email).trim().toLowerCase()))||null;
@@ -4782,7 +4791,7 @@ if(!o||!o.ok)throw Object.assign(new Error((o&&o.message)||'Le programme mail-go
 return o;}
 const mlShow=()=>{if(S.ui.view==='mail')render();else{renderBell();mlCount();}};
 function mlCount(){const n=$('#cnt-mail');if(n)n.textContent=isAdmin()?(mlTodo().length||''):'';}
-async function mlLoad(){if(!mlOk())return;try{const r=await mlApi('list');ML.acc=r.compte;ML.manque=r.manque||[];r.mails.forEach(x=>{const o=mlGet(x.id);if(o&&o.last!==x.last)delete ML.text[x.id];});ML.L=r.mails;ML.st='ok';ML.err='';if(ML.open&&!mlCur())ML.open='';}
+async function mlLoad(){if(!mlOk())return;try{const r=await mlApi('list');ML.acc=r.compte;ML.manque=r.manque||[];ML.old=!r.version;r.mails.forEach(x=>{const o=mlGet(x.id);if(o&&o.last!==x.last)delete ML.text[x.id];});ML.L=r.mails.filter(x=>!ML.gone[x.id]);ML.st='ok';ML.err='';if(ML.open&&!mlCur())ML.open='';}
 catch(e){ML.st=ML.L.length?'ok':'err';ML.err=e.message;ML.code=e.code;}ML.at=Date.now();mlShow();}
 async function mlSync(force){if(ML.run||!mlOk()||!ML.acc.connecte)return;ML.run=true;ML.err='';mlShow();
 try{for(;;){const r=await mlApi('sync',{force:!!force});if(r.done!=null){ML.done=r.done;ML.first=r.first;}if(r.busy||!r.more)break;await mlLoad();}ML.run=false;await mlLoad();}
@@ -4794,16 +4803,23 @@ function mlReset(){clearInterval(ML.t);Object.assign(ML,{t:null,st:'',L:[],acc:{
 const ML_BACK=(()=>{try{const u=new URL(location.href);const m=u.searchParams.get('mail');if(!m)return'';u.searchParams.delete('mail');history.replaceState(history.state,'',u.pathname+u.search+u.hash);return m;}catch(e){return'';}})();
 let mlBackDone=false;
 function mlAfterGoogle(){if(!ML_BACK||mlBackDone)return;mlBackDone=true;go('mail');
-setTimeout(()=>toast({ok:'Ta boîte est connectée. Claude cherche dans les 3 derniers mois.',refus:'Tu as refusé l\'accès : la boîte n\'est pas connectée.',cases:'Il faut cocher les deux cases chez Google : lire et envoyer. Recommence.',api:'Gmail API n\'est pas activée dans ton projet Google.'}[ML_BACK]||'La connexion à Google a échoué. Recommence.'),400);}
+setTimeout(()=>toast({ok:'Ta boîte est connectée. Claude cherche dans le dernier mois.',refus:'Tu as refusé l\'accès : la boîte n\'est pas connectée.',cases:'Il faut cocher les deux cases chez Google : lire et envoyer. Recommence.',api:'Gmail API n\'est pas activée dans ton projet Google.'}[ML_BACK]||'La connexion à Google a échoué. Recommence.'),400);}
 
 /* ---------- Affichage ---------- */
-function mlItem(x){const s=x.status==='ecarte'?(x.raison||x.snippet||''):(x.fiche&&x.fiche.resume)||x.snippet||'';
-return'<li data-fk="ml-'+esc(x.id)+'"><button class="ni ml-i" data-act="ml-open" data-id="'+esc(x.id)+'"'+(ML.open===x.id?' aria-current="true"':'')+'><span class="ml-w"><b>'+esc(mlName(x))+'</b><time>'+esc(mlDate(x))+'</time></span><span class="ml-t">'+esc(mlTitle(x))+'</span><span class="ml-s">'+esc(s)+'</span></button></li>';}
+function mlItem(x){const on=ML.open===x.id,out=x.status==='ecarte',c=mlCat(x),late=!out&&!x.lastMine&&x.status==='actif'&&mlDays(x)>=3;
+return'<li data-fk="ml-'+esc(x.id)+'" class="ml-li"><button class="ni ml-i" data-act="ml-open" data-id="'+esc(x.id)+'"'+(on?' aria-current="true"':'')+'><span class="ml-w"><b>'+esc(mlName(x))+'</b><time>'+esc(mlDate(x))+'</time></span><span class="ml-t">'+esc(mlTitle(x))+'</span><span class="ml-s">'+(out?esc(x.raison||x.snippet||''):(x.lastMine&&!/^tu\b/i.test(mlLast(x))?'Toi : ':'')+esc(mlLast(x)))+'</span>'+(out?'<span class="ml-m"></span>':'<span class="ml-m">'+(c?'<i class="ml-c">'+esc(mlCatL(c))+'</i>':'')+'<i'+(late?' class="late-txt"':'')+'>'+esc(mlWait(x))+'</i></span>')+'</button><button class="icon-btn ml-x" data-act="ml-del" data-id="'+esc(x.id)+'" aria-label="Enlever le mail de '+esc(mlName(x))+'" title="Enlever">'+ICON.trash+'</button></li>';}
+const mlNowL=x=>x.status==='ecarte'?'Tu lis ce mail écarté':x.status==='repondu'?'Tu relis cette conversation':'Tu réponds à ce mail';
+function mlFilter(L){const n={};L.forEach(x=>{const c=mlCat(x);if(c)n[c]=(n[c]||0)+1;});const C=ML_CAT.filter(c=>n[c[0]]);if(ML.cat&&!n[ML.cat])ML.cat='';
+if(L.length<2)return'';const b=(k,l,q)=>'<button data-act="ml-cat" data-c="'+k+'" aria-pressed="'+(ML.cat===k)+'">'+l+' <span class="n">'+q+'</span></button>';
+return'<div class="ml-tools">'+(C.length>1?'<div class="chip-pick ml-cats" role="group" aria-label="Filtrer par catégorie">'+b('','Tous',L.length)+C.map(c=>b(c[0],c[1],n[c[0]])).join('')+'</div>':'')+'<label class="ml-sort"><span>Trier</span><select class="inp" id="ml-sort" data-mlsort="1">'+[['new','Plus récents'],['old','Plus anciens d\'abord'],['cat','Par catégorie']].filter(o=>o[0]!=='cat'||C.length>1).map(o=>'<option value="'+o[0]+'"'+(ML.sort===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></div>';}
+function mlRows(L){const ul=A=>'<ul class="ni-l">'+A.map(mlItem).join('')+'</ul>';if(ML.sort!=='cat')return ul(L);
+return ML_CAT.concat([['','Sans catégorie']]).map(c=>[c[1],L.filter(x=>mlCat(x)===c[0])]).filter(g=>g[1].length).map(g=>'<div><h2 class="ni-h">'+g[0]+'</h2>'+ul(g[1])+'</div>').join('');}
+function mlBubble(x){const me=!!x.lastMine,t=mlLast(x);return'<section class="ml-last'+(me?' me':'')+'"><h3>'+(me?'C\'est toi qui as écrit en dernier':esc(mlWho(x))+' a écrit en dernier')+'<span>'+esc(mlAgo(x))+'</span></h3>'+(t?'<p>'+esc(t.length>420?t.slice(0,420).trimEnd()+'…':t)+'</p>':'')+'</section>';}
 function mlSetup(){const c=ML.code;
 const txt=ML.manque.length?['Il manque une clé','Dans Supabase, Edge Functions, Secrets, ajoute : '+ML.manque.join(', ')+'.']:c==='absent'||c==='jwt'||c==='base'?['Dernière étape dans Supabase',ML.err]:ML.st==='err'?['Les mails ne s\'affichent pas',ML.err]:null;
 if(txt)return'<div class="empty"><b>'+esc(txt[0])+'</b>'+esc(txt[1])+'<br><button class="btn primary" data-act="ml-retry">Réessayer</button></div>';
-return'<div class="empty ml-hi"><b>'+(ML.acc.email?'Reconnecte ta boîte':'Connecte ta boîte Gmail')+'</b>Claude lit les mails des 3 derniers mois, garde les vraies propositions restées sans réponse et te prépare quoi répondre. Rien ne part sans toi.<br><button class="btn primary" data-act="ml-connect">Connecter ma boîte</button><p class="hint">Google te demande l\'accord pour lire et envoyer. Le texte des mails retenus est envoyé à Claude (Anthropic), qui le garde 30 jours.</p></div>';}
-function mlStatus(){if(ML.run)return'<p class="ml-run" role="status"><i class="ml-spin"></i>'+(ML.first||!ML.acc.vu?'Claude cherche dans les 3 derniers mois'+(ML.done?', '+plural(ML.done,'conversation')+' vue'+(ML.done>1?'s':''):'')+'. Laisse le site ouvert.':'Claude regarde les nouveaux mails.')+'</p>';
+return'<div class="empty ml-hi"><b>'+(ML.acc.email?'Reconnecte ta boîte':'Connecte ta boîte Gmail')+'</b>Claude lit les mails du dernier mois, garde les vraies propositions et te prépare quoi répondre. Rien ne part sans toi.<br><button class="btn primary" data-act="ml-connect">Connecter ma boîte</button><p class="hint">Google te demande l\'accord pour lire et envoyer. Le texte des mails retenus est envoyé à Claude (Anthropic), qui le garde 30 jours.</p></div>';}
+function mlStatus(){if(ML.run)return'<p class="ml-run" role="status"><i class="ml-spin"></i>'+(ML.first||!ML.acc.vu?'Claude cherche dans le dernier mois'+(ML.done?', '+plural(ML.done,'conversation')+' vue'+(ML.done>1?'s':''):'')+'. Laisse le site ouvert.':'Claude regarde les nouveaux mails.')+'</p>';
 if(ML.err)return'<p class="ml-run late-txt" role="alert">'+esc(ML.err)+' <button class="btn small" data-act="ml-sync">Réessayer</button></p>';return'';}
 const mlBtn=(a,l,x)=>'<button data-act="'+a+'"'+(x||'')+'>'+l+'</button>';
 function mlDevis(x){const D=mlDocs(x.id);const on=D.find(d=>d.id===(ML.d[x.id]||{}).doc);const free=docs().filter(d=>d.kind==='devis'&&d.mailId!==x.id&&d.status!=='refuse').sort((a,b)=>b.date<a.date?-1:1).slice(0,40);
@@ -4819,19 +4835,20 @@ return'<section class="ml-b"><h3>Nouveau client</h3><p class="muted flat">Vérif
 function mlDetail(x){const f=x.fiche||{},d=mlD(x),B=ML.busy[x.id],open=x.status!=='ecarte';
 const row=(l,v)=>v?'<div><dt>'+l+'</dt><dd>'+esc(v)+'</dd></div>':'';
 let h='<div class="n-ed ml-ed"><div class="n-bar"><button class="back" data-act="ml-close">'+ICON.left+'Mail</button><span class="n-st">'+(x.status==='repondu'?(x.envoye?'Envoyé le '+fmtStamp(x.envoye):'Répondu'):x.status==='ecarte'?'Écarté':'')+'</span>'+
-'<details class="n-more" id="ml-more"><summary class="icon-btn" aria-label="Autres actions" title="Autres actions">'+MORE_ICO+'</summary><div>'+(x.status==='actif'?mlBtn('ml-st','Déjà répondu',' data-s="repondu"'):open?mlBtn('ml-st','Remettre à répondre',' data-s="actif"'):'')+(open?mlBtn('ml-st','Ce n\'est pas une proposition',' data-s="ecarte"'):mlBtn('ml-redo','C\'est une vraie proposition'))+'</div></details></div>'+
-'<div class="ml-head"><h2>'+esc(mlTitle(x))+'</h2><p><b>'+esc([f.nom||(x.de&&x.de.nom),f.entreprise].filter(Boolean).join(', ')||mlName(x))+'</b><span>'+esc((x.de&&x.de.email)||'')+'</span><span>'+esc('Reçu le '+fmtShort(ds(new Date(x.date))))+'</span></p></div>';
+'<button class="btn small ghost ml-rm" data-act="ml-del" data-id="'+esc(x.id)+'">'+ICON.trash+'Enlever</button><details class="n-more" id="ml-more"><summary class="icon-btn" aria-label="Autres actions" title="Autres actions">'+MORE_ICO+'</summary><div>'+(ML.acc.email?'<a href="https://mail.google.com/mail/?authuser='+encodeURIComponent(ML.acc.email)+'#all/'+encodeURIComponent(x.id)+'" target="_blank" rel="noopener noreferrer">Ouvrir dans Gmail</a>':'')+(x.status==='actif'?mlBtn('ml-st','Déjà répondu',' data-s="repondu"'):open?mlBtn('ml-st','Remettre à répondre',' data-s="actif"'):'')+(open?mlBtn('ml-st','Ce n\'est pas une proposition',' data-s="ecarte"'):mlBtn('ml-redo','C\'est une vraie proposition'))+'</div></details></div>'+
+'<p class="ml-nowb">'+mlNowL(x)+'</p><div class="ml-head"><h2>'+esc(mlTitle(x))+'</h2><p><b>'+esc([f.nom||(x.de&&x.de.nom),f.entreprise].filter(Boolean).join(', ')||mlName(x))+'</b><span>'+esc((x.de&&x.de.email)||'')+'</span><span>'+esc('Reçu le '+fmtShort(ds(new Date(x.date))))+'</span></p></div>';
 if(!open)return h+'<p class="ml-sum">'+esc(x.raison||'Ce mail n\'est pas une proposition.')+'</p>'+mlFull(x)+'<div><button class="btn primary" data-act="ml-redo"'+(B?' disabled':'')+'>'+(B?'Claude relit le mail…':'C\'est une vraie proposition')+'</button></div></div>';
-h+='<p class="ml-sum">'+esc(f.resume||x.snippet||'')+'</p>';
+if((x.nb||1)>1&&f.resume&&f.resume!==mlLast(x))h+='<p class="ml-sum">'+esc(f.resume)+'</p>';
+h+=mlBubble(x);
 if((f.alertes||[]).length)h+='<div class="ml-warn" role="note"><b>Attention</b><ul>'+f.alertes.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul></div>';
-const facts=row('Demande',f.demande)+row('Dates',f.dates)+row('Budget',f.budget)+row('Il manque',(f.manque||[]).join(', '))+row('Pièces jointes',(x.pj||[]).length?x.pj.join(', ')+' (non lues par Claude)':'');if(facts)h+='<dl class="ml-f">'+facts+'</dl>';
+const facts='<div><dt><label for="ml-catp">Catégorie</label></dt><dd><select class="inp ml-catp" id="ml-catp" data-mlcat="1">'+(mlCat(x)?'':'<option value="">À choisir</option>')+ML_CAT.map(c=>'<option value="'+c[0]+'"'+(mlCat(x)===c[0]?' selected':'')+'>'+c[1]+'</option>').join('')+'</select></dd></div>'+row('Demande',f.demande)+row('Dates',f.dates)+row('Budget',f.budget)+row('Il manque',(f.manque||[]).join(', '))+row('Pièces jointes',(x.pj||[]).length?x.pj.join(', ')+' (non lues par Claude)':'');h+='<dl class="ml-f">'+facts+'</dl>';
 h+=mlFull(x);
 if(x.status==='repondu'&&x.envoi)h+='<section class="ml-b"><h3>Ta réponse</h3><p class="ml-sent">'+esc(x.envoi)+'</p>'+((x.joint||[]).length?'<p class="muted flat">Joint : '+esc(x.joint.join(', '))+'</p>':'')+'</section>';
-h+='<section class="ml-b"><h3>'+(x.status==='repondu'?'Écrire à nouveau':'Ça nous intéresse ?')+'</h3>'+(f.avis&&x.status==='actif'?'<p class="muted flat">L\'avis de Claude : '+esc(f.avis)+'</p>':'')+
-'<div class="seg ml-seg" role="group" aria-label="Ta décision">'+[['oui','Oui'],['preciser','À préciser'],['non','Non']].map(c=>'<button data-act="ml-choix" data-c="'+c[0]+'" aria-pressed="'+(d.c===c[0])+'"'+(B?' disabled':'')+'>'+c[1]+'</button>').join('')+'</div>';
+h+='<section class="ml-b"><h3>'+(x.lastMine?'Écrire à nouveau':'Ça nous intéresse ?')+'</h3>'+(x.lastMine&&mlDays(x)>=4?'<p class="muted flat">Sans réponse depuis '+mlDays(x)+' jours, tu peux relancer.</p>':f.avis&&!x.envoye?'<p class="muted flat">L\'avis de Claude : '+esc(f.avis)+'</p>':'')+
+(x.lastMine?'<div><button class="btn" data-act="ml-choix" data-c="relance"'+(B?' disabled':'')+'>Préparer une relance</button></div>':'<div class="seg ml-seg" role="group" aria-label="Ta décision">'+[['oui','Oui'],['preciser','À préciser'],['non','Non']].map(c=>'<button data-act="ml-choix" data-c="'+c[0]+'" aria-pressed="'+(d.c===c[0])+'"'+(B?' disabled':'')+'>'+c[1]+'</button>').join('')+'</div>');
 if(B==='draft')h+='<p class="ml-run" role="status"><i class="ml-spin"></i>Claude écrit…</p>';
 h+=(d.r?'<p class="ml-say"><b>Claude</b>'+esc(d.r)+'</p>':'')+
-'<label class="sr" for="ml-txt">Ta réponse</label><textarea class="inp ml-txt" id="ml-txt" data-mltxt="1" placeholder="Choisis Oui, À préciser ou Non : Claude te propose la réponse. Tu peux aussi l\'écrire toi-même."'+(B?' readonly':'')+'>'+esc(d.t)+'</textarea>'+
+'<label class="sr" for="ml-txt">Ta réponse</label><textarea class="inp ml-txt" id="ml-txt" data-mltxt="1" placeholder="'+(x.lastMine?'Prépare une relance ou écris ton message.':'Choisis Oui, À préciser ou Non : Claude te propose la réponse. Tu peux aussi l\'écrire toi-même.')+'"'+(B?' readonly':'')+'>'+esc(d.t)+'</textarea>'+
 '<form class="link-line" data-mlform="ask"><input class="inp" id="ml-ask" data-mlask="1" value="'+esc(d.q)+'" placeholder="Demande à Claude : plus court, en anglais…" aria-label="Demander à Claude" autocomplete="off"><button class="btn" type="submit"'+(B?' disabled':'')+'>Demander</button></form></section>';
 h+=mlDevis(x);
 if((x.cc||[]).length)h+='<label class="ml-cc"><input type="checkbox" class="ck-box" data-mlcc="1"'+(ML.tous[x.id]?' checked':'')+'><span>Mettre aussi en copie : '+esc(x.cc.join(', '))+'</span></label>';
@@ -4846,15 +4863,15 @@ let h='<div class="wrap notes mail'+(ready&&mlCur()?' has':'')+'"><div class="he
 if(!mlOk())return h+'<div class="empty"><b>Disponible avec ton compte en ligne</b>Connecte-toi à ton compte pour voir tes mails.</div></div>';
 if(!ML.st)return h+'<div class="loading">Chargement des mails…</div></div>';
 if(!ready)return h+mlSetup()+'</div>';
-const N=s=>ML.L.filter(x=>x.status===s),L=N(ML.tab).sort((a,b)=>b.date-a.date),x=mlCur();
-h+=(ML.conf?mlConf():'')+mlStatus()+'<div class="n-grid"><div class="n-list"><div class="seg ml-tabs" role="group" aria-label="Trier les mails">'+[['actif','À répondre'],['repondu','Répondus'],['ecarte','Écartés']].map(t=>'<button data-act="ml-tab" data-t="'+t[0]+'" aria-pressed="'+(ML.tab===t[0])+'">'+t[1]+(t[0]==='actif'&&N('actif').length?' <span class="n">'+N('actif').length+'</span>':'')+'</button>').join('')+'</div>'+
-(L.length?'<ul class="ni-l">'+L.map(mlItem).join('')+'</ul>':'<div class="empty"><b>'+(ML.tab==='actif'?(ML.run?'Claude lit tes mails':'Tout est répondu'):ML.tab==='repondu'?'Aucune réponse envoyée':'Aucun mail écarté')+'</b>'+(ML.tab==='actif'?(ML.run?'Les propositions s\'affichent ici au fur et à mesure.':'Les nouvelles propositions arriveront ici.'):'')+'</div>')+'</div>'+
+const N=s=>ML.L.filter(x=>x.status===s),T=N(ML.tab),F=ready?mlFilter(T):'',x=mlCur(),L=T.filter(y=>y!==x&&(!ML.cat||mlCat(y)===ML.cat)).sort((a,b)=>ML.sort==='old'?mlAt(a)-mlAt(b):mlAt(b)-mlAt(a));
+h+=(ML.conf?mlConf():'')+(ML.old?'<p class="ml-run late-txt" role="alert">Le programme mail-google dans Supabase est à mettre à jour : enlever, catégories et dernier message en dépendent.</p>':'')+mlStatus()+'<div class="n-grid"><div class="n-list"><div class="seg ml-tabs" role="group" aria-label="Trier les mails">'+[['actif','À répondre'],['repondu','Répondus'],['ecarte','Écartés']].map(t=>'<button data-act="ml-tab" data-t="'+t[0]+'" aria-pressed="'+(ML.tab===t[0])+'">'+t[1]+(t[0]==='actif'&&N('actif').length?' <span class="n">'+N('actif').length+'</span>':'')+'</button>').join('')+'</div>'+
+(x?'<div class="ml-now"><p>'+mlNowL(x)+'</p><ul class="ni-l">'+mlItem(x)+'</ul></div>':'')+F+(L.length?mlRows(L):x?'':'<div class="empty"><b>'+(ML.tab==='actif'?(ML.run?'Claude lit tes mails':'Tout est répondu'):ML.tab==='repondu'?'Aucune réponse envoyée':'Aucun mail écarté')+'</b>'+(ML.tab==='actif'?(ML.run?'Les propositions s\'affichent ici au fur et à mesure.':'Les nouvelles propositions arriveront ici.'):'')+'</div>')+'</div>'+
 (x?mlDetail(x):'<div class="n-ed n-none"><p class="muted">Choisis un mail pour voir le résumé et la réponse.</p></div>')+'</div></div>';return h;}
 VIEWS.mail=viewMail;
 
 /* ---------- Actions ---------- */
 function mlOpen(id){if(!mlGet(id))return;mlBlur();mlAskClear();ML.open=id;ML.cl='';ML.clv=null;const x=mlCur();ML.tab=x.status;const D=mlDocs(id).filter(d=>['brouillon','envoye'].includes(d.status)&&docTotals(d).total>0);const d=mlD(x);if(!d.seen){d.seen=1;if(x.status==='actif'&&D.length)d.doc=D[D.length-1].id;}
-if(S.ui.view!=='mail')go('mail');else render();nMove();if(innerWidth<900&&!(history.state||{}).m){history.pushState({v:'mail',m:id},'');window.scrollTo(0,0);}mlGrow();}
+if(S.ui.view!=='mail')go('mail');else render();nMove();if(innerWidth>=900){const l=$('.mail .n-list');if(l)l.scrollTop=0;window.scrollTo({top:0,behavior:calm()?'auto':'smooth'});}if(innerWidth<900&&!(history.state||{}).m){history.pushState({v:'mail',m:id},'');window.scrollTo(0,0);}mlGrow();}
 function mlClose(q){mlFlush();ML.open='';render();if(!q)nMove(1);}
 /* Sur iPhone, toucher un bouton laisse le champ actif : on le quitte pour que le nouveau texte s'affiche. */
 /* render() garde les champs remplis : on vide celui-ci pour qu'une question ne passe pas d'un mail à l'autre. */
@@ -4869,6 +4886,12 @@ const doc=d.doc&&S.docs[d.doc];
 try{const r=await mlApi('draft',{id:x.id,choix:d.c,demande:demande||'',brouillon:choix&&!demande?'':d.t,devis:doc?{numero:doc.number}:null});d.t=r.brouillon;d.r=r.chat.length?r.chat[r.chat.length-1].r:'';d.q='';Object.assign(mlGet(x.id)||x,{brouillon:r.brouillon,choix:r.choix,chat:r.chat});}
 catch(e){d.c=old;toast(e.message);}
 delete ML.busy[x.id];if(S.ui.view==='mail'){if(ML.open===x.id)mlAskClear();render();mlGrow();}}
+/* Enlever du site seulement : le mail reste dans Gmail. */
+function mlRemove(id){const x=mlGet(id);if(!x||ML.busy[id])return;const back=()=>{if(!mlGet(id))ML.L.push(x);mlShow();};
+if(mlTid===id)mlFlush();if(ML.open===id){if(innerWidth<900&&(history.state||{}).m)history.back();ML.open='';}
+ML.L=ML.L.filter(y=>y.id!==id);ML.gone[id]=1;mlShow();
+const p=mlApi('enlever',{id}).then(()=>0,e=>{delete ML.gone[id];back();toast(ML.old?'Mets d\'abord à jour le programme mail-google dans Supabase.':e.message);return 1;});
+toast('Mail enlevé. Il reste dans Gmail.',()=>p.then(ko=>ko?0:mlApi('enlever',{id,annuler:true}).then(()=>{delete ML.gone[id];back();})).catch(e=>toast(e.message)));}
 const mlB64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]||'');f.onerror=no;f.readAsDataURL(b);});
 /* Le même PDF que « Exporter en PDF », signé si le devis l'est. */
 async function docPdfFile(id){syncCurrencies();const d=S.docs[id];if(sigValid(d)){const b=await signedPdfBlob(d);if(b)return{blob:b,filename:'Devis-'+String(d.number).replace(/[^\w.-]+/g,'_')+'-signe.pdf'};}return buildDocPdf(d,null);}
@@ -4876,7 +4899,7 @@ async function mlSend(x){const d=mlD(x),id=x.id;if(ML.busy[id]||!d.t.trim())retu
 try{const files=[];if(doc){if(!(docTotals(doc).total>0))throw new Error('Le devis '+doc.number+' est vide. Ajoute un prix ou décoche-le.');const p=await docPdfFile(doc.id);files.push({nom:p.filename,b64:await mlB64(p.blob)});}
 ML.nonce[id]=ML.nonce[id]||uid()+uid();
 await mlApi('send',{id,texte:d.t,a:x.to,tous:!!ML.tous[id],fichiers:files,nonce:ML.nonce[id]});delete ML.nonce[id];x=mlGet(id)||x;
-Object.assign(x,{status:'repondu',envoye:Date.now(),envoi:d.t.trim(),joint:files.map(f=>f.nom),brouillon:'',chat:[],choix:''});delete ML.d[id];mlD(x).seen=1;
+Object.assign(x,{status:'repondu',lastMine:true,lastDate:Date.now(),nb:(x.nb||1)+1,fiche:Object.assign({},x.fiche,{dernier:''}),envoye:Date.now(),envoi:d.t.trim(),joint:files.map(f=>f.nom),brouillon:'',chat:[],choix:''});delete ML.d[id];mlD(x).seen=1;
 if(doc&&S.docs[doc.id]&&S.docs[doc.id].status==='brouillon')mlDocSt(doc.id,'envoye');
 if(ML.open===id)ML.tab='repondu';toast('Réponse envoyée à '+x.to);}
 catch(e){toast(e.message||'Envoi impossible.');}
@@ -4888,8 +4911,9 @@ function addClient(v){const c={id:'k'+uid(),label:v.label.trim(),color:['#0068D6
 document.addEventListener('input',e=>{const s=e.target.dataset;if(!s)return;const x=mlCur();
 if(s.mltxt&&x){const d=mlD(x);d.t=e.target.value;mlTouch(x.id);mlGrow();const b=document.querySelector('[data-act=ml-send]');if(b)b.disabled=!d.t.trim()||!!ML.busy[x.id];}
 else if(s.mlask&&x)mlD(x).q=e.target.value;else if(s.mlc&&ML.clv)ML.clv[s.mlc]=e.target.value;else if(e.target.id==='ml-rules')ML.rules=e.target.value;});
-document.addEventListener('change',e=>{const s=e.target.dataset;if(!s)return;const x=mlCur();if(!x)return;
-if(s.mldoc){mlD(x).doc=e.target.checked?s.mldoc:'';render();}
+document.addEventListener('change',e=>{const s=e.target.dataset;if(!s)return;if(s.mlsort){ML.sort=e.target.value;render();return;}const x=mlCur();if(!x)return;
+if(s.mlcat){const v=e.target.value,o=x.cat;if(!v)return;x.cat=v;render();mlApi('categorie',{id:x.id,cat:v}).then(()=>toast('Classé dans '+mlCatL(v))).catch(er=>{x.cat=o;toast(er.message);render();});}
+else if(s.mldoc){mlD(x).doc=e.target.checked?s.mldoc:'';render();}
 else if(s.mlcc)ML.tous[x.id]=e.target.checked;
 else if(s.mlpick&&e.target.value){const b=S.docs[e.target.value];if(!b)return;const c=clone(b);c.mailId=x.id;Store.save('docs',c);if(docTotals(c).total>0)mlD(x).doc=c.id;else toast('Ce devis est vide : ajoute un prix pour le joindre.');render();}
 else if(s.mlcl&&e.target.value){mlLink(x,e.target.value);ML.cl='';toast('Relié à '+(compOf(x.companyId)||{}).label);render();}});
@@ -4914,6 +4938,8 @@ const m=el.closest('.n-more');if(m)m.open=false;
 if(a==='ml-open'){mlOpen(el.dataset.id);return true;}
 if(a==='ml-close'){if((history.state||{}).m)history.back();else mlClose();return true;}
 if(a==='ml-tab'){ML.tab=el.dataset.t;mlFlush();ML.open='';render();return true;}
+if(a==='ml-cat'){ML.cat=el.dataset.c;render();return true;}
+if(a==='ml-del'){mlRemove(el.dataset.id);return true;}
 if(a==='ml-sync'){mlSync(true);return true;}
 if(a==='ml-retry'){ML.st='';render();mlLoad().then(()=>mlSync());return true;}
 if(a==='ml-conf'){ML.conf=!ML.conf;ML.rules=null;render();return true;}
